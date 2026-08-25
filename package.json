@@ -1,0 +1,37 @@
+{
+  "name": "inventory-management-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Inventory Management Monorepo - Go Fiber Backend & Next.js Frontend",
+  "workspaces": [
+    "Inventory-Management-Frontend"
+  ],
+  "scripts": {
+    "setup": "make setup",
+    "dev": "make dev",
+    "dev:backend": "cd Inventory-Management-Backend && go run main.go",
+    "dev:frontend": "npm --prefix Inventory-Management-Frontend run dev",
+    "build": "npm run build:backend && npm run build:frontend",
+    "build:backend": "cd Inventory-Management-Backend && go build -o bin/server main.go",
+    "build:frontend": "npm --prefix Inventory-Management-Frontend run build",
+    "lint": "npm run lint:backend && npm run lint:frontend",
+    "lint:backend": "cd Inventory-Management-Backend && go vet ./...",
+    "lint:frontend": "npm --prefix Inventory-Management-Frontend run lint",
+    "test": "npm run test:backend",
+    "test:backend": "cd Inventory-Management-Backend && go test ./...",
+    "docker:up": "docker compose up -d",
+    "docker:down": "docker compose down",
+    "docker:logs": "docker compose logs -f"
+  },
+  "keywords": [
+    "inventory",
+    "golang",
+    "fiber",
+    "nextjs",
+    "react",
+    "monorepo",
+    "postgresql"
+  ],
+  "author": "",
+  "license": "ISC"
+}

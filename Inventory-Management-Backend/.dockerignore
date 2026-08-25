@@ -1,0 +1,27 @@
+# Exclude VCS, editor and system files
+.git
+.gitignore
+.vscode/
+.DS_Store
+
+# Secrets and env
+.env
+**/*.env
+*.pem
+*.key
+*.crt
+
+# Local build artifacts / caches
+bin/
+dist/
+coverage/
+*.out
+.tmp/
+tmp/
+
+# Node / front-end noise if present in context
+node_modules/
+
+# Docker / Compose files are not needed inside the image
+Dockerfile
+docker-compose.yml
