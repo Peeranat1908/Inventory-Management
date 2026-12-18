@@ -11,6 +11,7 @@ import (
 	"main/internal/repo"
 	"main/internal/usecase"
 	"os"
+	"strings"
 
 	"github.com/gofiber/fiber/v2"
 	"github.com/gofiber/fiber/v2/middleware/cors"
@@ -23,7 +24,18 @@ func Setup(db *gorm.DB) *fiber.App {
     app.Use(logger.New())
 
     origin := os.Getenv("FRONTEND_ORIGIN")
-    if origin == "" { origin = "http://localhost:3000" }
+    if origin == "" {
+        origin = "http://localhost:3000"
+    }
+    rawOrigins := strings.Split(origin, ",")
+    cleanedOrigins := make([]string, 0, len(rawOrigins))
+    for _, o := range rawOrigins {
+        trimmed := strings.TrimRight(strings.TrimSpace(o), "/")
+        if trimmed != "" {
+            cleanedOrigins = append(cleanedOrigins, trimmed)
+        }
+    }
+    origin = strings.Join(cleanedOrigins, ",")
     app.Use(cors.New(cors.Config{
         AllowOrigins:     origin,
         AllowMethods:     "GET,POST,PUT,PATCH,DELETE,OPTIONS",

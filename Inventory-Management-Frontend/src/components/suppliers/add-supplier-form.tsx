@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import FormDialog from "@/components/shared/form-dialog";
 import FormInput from "@/components/shared/form-input";
 import FormActions from "@/components/shared/form-actions";
+import { createApiUrl } from "@/api/createApiUrl";
 
 function isErrorResponse(v: unknown): v is { error?: string } {
   return typeof v === "object" && v !== null && "error" in v;
@@ -42,9 +43,14 @@ export default function AddSupplierForm({ open, onClose, onCreated }: Props) {
         setSaving(false);
         return;
       }
-      const res = await fetch("http://localhost:18080/api/suppliers", {
+      const token =
+        typeof window !== "undefined" ? localStorage.getItem("token") : null;
+      const res = await fetch(createApiUrl("/suppliers"), {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
         body: JSON.stringify({
           name: form.name,
           address: form.address,

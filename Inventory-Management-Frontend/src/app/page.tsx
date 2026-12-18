@@ -149,6 +149,17 @@ export default function LoginPage() {
             >
               {loading ? "Logging in..." : "Login"}
             </button>
+            <button
+              type="button"
+              disabled={loading}
+              onClick={() => {
+                setEmail("admin@example.com");
+                setPassword("adminpassword");
+              }}
+              className="border border-blue-500 text-blue-600 rounded px-4 py-2 text-sm hover:bg-blue-50 transition"
+            >
+              Fill Demo Admin Credentials
+            </button>
           </form>
         </div>
       </div>
