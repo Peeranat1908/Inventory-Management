@@ -105,9 +105,9 @@ export default function Sidebar({ onLogout, onNavigate }: SidebarProps) {
         <Image
           src="/img/Logo_remove.png"
           alt="WareLink"
-          width={140}
-          height={36}
-          className="h-7 w-auto object-contain"
+          width={200}
+          height={60}
+          className="w-40 h-auto object-contain"
           priority
         />
       </Link>
