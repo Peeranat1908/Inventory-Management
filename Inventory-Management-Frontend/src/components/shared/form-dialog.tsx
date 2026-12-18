@@ -50,25 +50,29 @@ export default function FormDialog({
         ref={dialogRef}
         aria-labelledby={titleId}
         onClose={onClose}
-        className={`rounded-lg w-full ${maxWidthClass} p-0 bg-transparent shadow-none`}
+        className={`rounded-lg w-[calc(100%-2rem)] ${maxWidthClass} p-0 bg-transparent shadow-none overflow-visible`}
       >
-        <div className="bg-white rounded-lg shadow-xl w-full relative">
-          <button
-            className="absolute top-2 right-2 text-gray-400 hover:text-gray-600 z-10"
-            onClick={() => {
-              dialogRef.current?.close();
-              onClose();
-            }}
-            aria-label="Close dialog"
-          >
-            <X className="w-6 h-6" />
-          </button>
-          <div className="p-6">
-            <h2 id={titleId} className="text-xl font-bold mb-4 text-gray-900">
+        <div className="bg-white rounded-lg border border-zinc-200 shadow-lg w-full overflow-hidden">
+          <div className="flex items-center justify-between px-5 py-3.5 border-b border-zinc-200">
+            <h2
+              id={titleId}
+              className="text-sm font-semibold text-zinc-950 tracking-tight"
+            >
               {title}
             </h2>
-            {children}
+            <button
+              type="button"
+              className="p-1 text-zinc-400 hover:text-zinc-700 hover:bg-zinc-100 rounded transition-colors cursor-pointer"
+              onClick={() => {
+                dialogRef.current?.close();
+                onClose();
+              }}
+              aria-label="Close dialog"
+            >
+              <X className="w-4 h-4" />
+            </button>
           </div>
+          <div className="p-5 max-h-[80vh] overflow-y-auto">{children}</div>
         </div>
       </dialog>
       <style>{`
@@ -80,7 +84,7 @@ export default function FormDialog({
           margin: 0;
         }
         dialog::backdrop {
-          background: rgba(0, 0, 0, 0.5);
+          background: rgba(9, 9, 11, 0.4);
         }
       `}</style>
     </>

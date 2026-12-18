@@ -5,23 +5,30 @@ import { useAuth } from "@/app/providers";
 
 export default function WelcomeUser() {
   const { role, loading, logout } = useAuth();
+  const isAdmin = role === "admin";
 
   return (
-    <div className="ml-4 flex items-center md:ml-6 space-x-4">
+    <div className="flex items-center gap-3">
       {loading ? (
-        <div className="h-5 w-24 rounded bg-gray-200 animate-pulse" />
+        <div className="h-6 w-20 rounded bg-zinc-200 animate-pulse" />
       ) : (
-        <span className="text-gray-700">
-          Welcome, {role === "admin" ? "Admin" : "User"}
-        </span>
+        <div className="flex items-center gap-2 text-xs text-zinc-600">
+          <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-zinc-900 text-[11px] font-medium text-white">
+            {isAdmin ? "A" : "U"}
+          </span>
+          <span className="hidden sm:inline font-medium text-zinc-800">
+            {isAdmin ? "Admin" : "Staff"}
+          </span>
+        </div>
       )}
 
       <button
         onClick={logout}
-        className="flex items-center px-3 py-2 text-sm text-gray-700 hover:text-gray-900 hover:bg-gray-100 rounded-md"
+        title="Log out"
+        className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium text-zinc-600 hover:text-zinc-950 hover:bg-zinc-100 border border-zinc-200 rounded-md transition-colors cursor-pointer"
       >
-        <LogOut className="h-4 w-4 mr-2" />
-        Logout
+        <LogOut className="h-3.5 w-3.5" />
+        <span className="hidden sm:inline">Log out</span>
       </button>
     </div>
   );

@@ -1,16 +1,16 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Sidebar from "@/components/sidebar";
-import { Menu, X, Clock, History } from "lucide-react";
+import { ArrowRight } from "lucide-react";
+import AppShell from "@/components/app-shell";
 import {
   getProductHistory,
   type HistoryEvent,
 } from "@/api/product-history/history";
-import WelcomeUser from "@/components/welcome";
+
 export default function ProductHistoryPage() {
-  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [events, setEvents] = useState<HistoryEvent[]>([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const token = localStorage.getItem("token");
@@ -23,159 +23,122 @@ export default function ProductHistoryPage() {
 
   async function loadHistory() {
     try {
+      setLoading(true);
       const data = await getProductHistory();
       setEvents(data);
     } catch (e) {
       console.error("Failed to load history", e);
       setEvents([]);
+    } finally {
+      setLoading(false);
     }
   }
 
-  const handleLogout = () => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
-    localStorage.removeItem("username");
-    window.location.href = "/";
-  };
-
   return (
-    <div className="h-screen flex overflow-hidden bg-gray-100">
-      {/* Mobile Sidebar */}
-      {sidebarOpen && (
-        <div className="fixed inset-0 flex z-40 md:hidden">
-          <button
-            type="button"
-            aria-label="Close sidebar overlay"
-            className="fixed inset-0 bg-gray-600 bg-opacity-75"
-            onClick={() => setSidebarOpen(false)}
-          />
-          <div className="relative flex-1 flex flex-col max-w-xs w-full bg-white">
-            <div className="absolute top-0 right-0 -mr-12 pt-2">
-              <button
-                type="button"
-                className="ml-1 flex items-center justify-center h-10 w-10 rounded-full focus:outline-none"
-                onClick={() => setSidebarOpen(false)}
-              >
-                <X className="h-6 w-6 text-white" />
-              </button>
-            </div>
-            <Sidebar currentPage="/dashboard/history" onLogout={handleLogout} />
+    <AppShell
+      title="Activity"
+      subtitle="Inventory audit log"
+      currentPage="/product-history"
+      ariaBusy={loading}
+    >
+      <div className="bg-white rounded-lg border border-zinc-200 overflow-hidden">
+        <div className="px-5 py-3.5 border-b border-zinc-200 flex items-center justify-between">
+          <h2 className="text-sm font-semibold text-zinc-950">
+            Stock changes{" "}
+            <span className="text-zinc-400 font-normal font-mono-num ml-1">
+              ({events.length})
+            </span>
+          </h2>
+        </div>
+
+        {loading ? (
+          <div className="p-5 space-y-3 animate-pulse">
+            {[1, 2, 3, 4].map((i) => (
+              <div key={i} className="h-12 bg-zinc-100 rounded" />
+            ))}
           </div>
-        </div>
-      )}
-
-      {/* Desktop Sidebar */}
-      <div className="hidden md:flex md:flex-shrink-0">
-        <div className="flex flex-col w-64">
-          <Sidebar currentPage="/dashboard/history" onLogout={handleLogout} />
-        </div>
-      </div>
-
-      {/* Main */}
-      <div className="flex-1 relative overflow-y-auto focus:outline-none">
-        <div className="relative z-10 flex-shrink-0 flex h-16 bg-white shadow">
-          <button
-            type="button"
-            className="px-4 border-r border-gray-200 text-gray-500 md:hidden"
-            onClick={() => setSidebarOpen(true)}
-          >
-            <Menu className="h-6 w-6" />
-          </button>
-          <div className="flex-1 px-4 flex justify-between items-center">
-            <h1 className="text-2xl font-semibold text-gray-900 flex items-center">
-              <History className="h-8 w-8 mr-3 text-indigo-600 " />
-              Product History
-            </h1>
-            <div className="ml-4 flex items-center md:ml-6 space-x-4">
-              <WelcomeUser />
-            </div>
+        ) : events.length === 0 ? (
+          <div className="py-14 px-6 text-center">
+            <p className="text-sm font-medium text-zinc-900">
+              No activity recorded yet
+            </p>
+            <p className="text-xs text-zinc-500 mt-1">
+              Stock updates will appear here automatically.
+            </p>
           </div>
-        </div>
+        ) : (
+          <div className="divide-y divide-zinc-100">
+            {events.map((ev) => {
+              let actionLabel: string;
+              let actionStyle: string;
+              if (ev.action === "created") {
+                actionLabel = "Created";
+                actionStyle =
+                  "bg-emerald-50 text-emerald-700 border border-emerald-200/80";
+              } else if (ev.action === "updated") {
+                actionLabel = "Updated";
+                actionStyle =
+                  "bg-[#eef5fa] text-[#235a85] border border-[#c5ddf0]";
+              } else {
+                actionLabel = "Deleted";
+                actionStyle =
+                  "bg-red-50 text-red-700 border border-red-200/80";
+              }
 
-        <main className="p-6 bg-gray-50">
-          <div className="bg-white rounded-xl border shadow-sm">
-            <div className="p-4 border-b">
-              <h2 className="text-lg font-bold text-gray-900">Activity</h2>
-              <p className="text-sm text-gray-600">
-                Check your Products Activities Here
-              </p>
-            </div>
-            <div className="divide-y">
-              {events.length === 0 ? (
-                <div className="p-6 text-gray-600">No history</div>
-              ) : (
-                events.map((ev) => {
-                  // Replace nested ternaries with explicit variables
-                  let dotColor: string;
-                  if (ev.delta > 0) {
-                    dotColor = "bg-green-500";
-                  } else if (ev.delta < 0) {
-                    dotColor = "bg-red-500";
-                  } else {
-                    dotColor = "bg-gray-400";
-                  }
+              let deltaColor: string;
+              if (ev.delta > 0) {
+                deltaColor = "text-emerald-700";
+              } else if (ev.delta < 0) {
+                deltaColor = "text-red-600";
+              } else {
+                deltaColor = "text-zinc-500";
+              }
 
-                  let actionLabel: string;
-                  if (ev.action === "created") {
-                    actionLabel = "Created";
-                  } else if (ev.action === "updated") {
-                    actionLabel = "Updated";
-                  } else {
-                    actionLabel = "Deleted";
-                  }
+              const stableKey = `${ev.product_id}-${ev.timestamp}-${ev.action}-${ev.delta}`;
 
-                  let deltaTextColor: string;
-                  if (ev.delta > 0) {
-                    deltaTextColor = "text-green-600";
-                  } else if (ev.delta < 0) {
-                    deltaTextColor = "text-red-600";
-                  } else {
-                    deltaTextColor = "text-gray-700";
-                  }
-
-                  const stableKey = `${ev.product_id}-${ev.timestamp}-${ev.action}-${ev.delta}`;
-
-                  return (
-                    <div
-                      key={stableKey}
-                      className="p-4 flex items-center justify-between"
-                    >
-                      <div className="flex items-center gap-3">
-                        <div>
-                          <div className="flex items-center gap-2 text-gray-900">
-                            <span
-                              className={`inline-block w-2 h-2 rounded-full ${dotColor}`}
-                            />
-                            <span className="font-semibold">{actionLabel}</span>
-                            <span className="font-medium"> — {ev.name}</span>
-                          </div>
-
-                          {/* Second line: product id */}
-                          <div className="font-thin text-gray-600 break-all text-sm">
-                            Product ID: {ev.product_id}
-                          </div>
-                          <div className="text-gray-600 text-sm flex items-center gap-3">
-                            <span className="flex items-center gap-1">
-                              <Clock className="w-4 h-4" />
-                              {new Date(ev.timestamp).toLocaleString()}
-                            </span>
-                            <span className={`font-bold ${deltaTextColor}`}>
-                              {ev.delta > 0 ? `+${ev.delta}` : ev.delta}
-                            </span>
-                            <span className="text-gray-600">
-                              ({ev.quantity_before} → {ev.quantity_after})
-                            </span>
-                          </div>
-                        </div>
-                      </div>
+              return (
+                <div
+                  key={stableKey}
+                  className="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 hover:bg-zinc-50/70 transition-colors"
+                >
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span
+                        className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium ${actionStyle}`}
+                      >
+                        {actionLabel}
+                      </span>
+                      <span className="text-sm font-medium text-zinc-950 truncate">
+                        {ev.name}
+                      </span>
                     </div>
-                  );
-                })
-              )}
-            </div>
+                    <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-zinc-500 font-mono-num">
+                      <span>{ev.product_id.slice(0, 8)}</span>
+                      <span>·</span>
+                      <span>{new Date(ev.timestamp).toLocaleString()}</span>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-3 flex-shrink-0 font-mono-num text-xs">
+                    <span className="inline-flex items-center gap-1.5 text-zinc-600">
+                      {ev.quantity_before}
+                      <ArrowRight className="h-3 w-3 text-zinc-400" />
+                      <span className="font-medium text-zinc-900">
+                        {ev.quantity_after}
+                      </span>
+                    </span>
+                    <span
+                      className={`min-w-[2.75rem] text-right font-semibold ${deltaColor}`}
+                    >
+                      {ev.delta > 0 ? `+${ev.delta}` : ev.delta}
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
           </div>
-        </main>
+        )}
       </div>
-    </div>
+    </AppShell>
   );
 }

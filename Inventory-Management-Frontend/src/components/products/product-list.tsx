@@ -30,7 +30,7 @@ export default function ProductList({
     return (
       <tbody>
         <tr>
-          <td colSpan={7} className="p-8 text-center text-gray-500">
+          <td colSpan={7} className="p-8 text-center text-zinc-500 text-xs">
             No products
           </td>
         </tr>
@@ -39,76 +39,98 @@ export default function ProductList({
   }
 
   return (
-    <tbody>
-      {products.map((product) => (
-        <tr key={product.id} className="border-b last:border-b-0">
-          {/* Product */}
-          <td className="py-4 px-4 text-black">
-            <button
-              type="button"
-              className="text-left hover:underline"
-              onClick={() => onView(product)}
-              title="View Product"
-            >
-              {product.name}
-            </button>
-          </td>
+    <tbody className="divide-y divide-zinc-100">
+      {products.map((product) => {
+        const qty = product.unit ?? 0;
+        const stockBadge =
+          qty < 10
+            ? "bg-red-50 text-red-700 border border-red-200/80"
+            : qty < 20
+              ? "bg-amber-50 text-amber-800 border border-amber-200/80"
+              : "bg-zinc-100 text-zinc-800";
 
-          {/* Product ID */}
-          <td className="py-4 px-4 text-black">{product.id}</td>
+        const catName = product.category_id
+          ? categoryNameById[product.category_id]
+          : undefined;
 
-          {/* Category */}
-          <td className="py-4 px-4 text-black">
-            {product.category_id
-              ? categoryNameById[product.category_id] ?? "-"
-              : "-"}
-          </td>
-
-          <td className="py-4 px-4 text-black">{product.unit ?? 0}</td>
-          <td className="py-4 px-4 text-black">
-            {typeof product.price_per_unit === "number"
-              ? formatCurrency(product.price_per_unit)
-              : "-"}
-          </td>
-
-          {/* Supplier */}
-          <td className="py-4 px-4 text-black">
-            {product.supplier_id
-              ? supplierNameById[product.supplier_id] ?? "-"
-              : "-"}
-          </td>
-
-          {/* Actions */}
-          <td className="py-4 px-4">
-            <div className="flex items-center space-x-3">
+        return (
+          <tr
+            key={product.id}
+            className="hover:bg-zinc-50/80 transition-colors"
+          >
+            <td className="py-3 px-5">
               <button
                 type="button"
-                className="p-1 text-gray-700 hover:bg-gray-200 rounded"
-                title="View"
+                className="text-left font-medium text-zinc-950 hover:text-[#337bb3] transition-colors cursor-pointer"
                 onClick={() => onView(product)}
+                title="View Product"
               >
-                <Eye className="h-4 w-4" />
+                {product.name}
               </button>
-              <button
-                type="button"
-                className="p-1 text-blue-600 hover:bg-blue-200 rounded"
-                title="Edit"
-                onClick={() => onEdit(product)}
+            </td>
+
+            <td
+              className="py-3 px-4 text-xs text-zinc-400 font-mono-num"
+              title={product.id}
+            >
+              {product.id.length > 10 ? product.id.slice(0, 8) : product.id}
+            </td>
+
+            <td className="py-3 px-4 text-xs text-zinc-600">
+              {catName || "—"}
+            </td>
+
+            <td className="py-3 px-4">
+              <span
+                className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium font-mono-num ${stockBadge}`}
               >
-                <Edit className="h-4 w-4" />
-              </button>
-              <button
-                type="button"
-                className="p-1 text-red-600 hover:bg-red-200 rounded"
-                title="Delete"
-                onClick={() => onDelete(product.id)}
-              >
-                <Trash2 className="h-4 w-4" />
-              </button>
-            </div>
-          </td>
-        </tr>
-      ))}
+                {qty.toLocaleString()}
+              </span>
+            </td>
+
+            <td className="py-3 px-4 text-zinc-800 font-mono-num text-sm">
+              {typeof product.price_per_unit === "number"
+                ? formatCurrency(product.price_per_unit)
+                : "—"}
+            </td>
+
+            <td className="py-3 px-4 text-zinc-600 text-sm">
+              {product.supplier_id
+                ? supplierNameById[product.supplier_id] ?? "—"
+                : "—"}
+            </td>
+
+            <td className="py-3 px-5">
+              <div className="flex items-center justify-end gap-1">
+                <button
+                  type="button"
+                  className="p-1.5 text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 rounded transition-colors cursor-pointer"
+                  title="View"
+                  onClick={() => onView(product)}
+                >
+                  <Eye className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  className="p-1.5 text-[#337bb3] hover:bg-[#eef5fa] rounded transition-colors cursor-pointer"
+                  title="Edit"
+                  onClick={() => onEdit(product)}
+                >
+                  <Edit className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  className="p-1.5 text-zinc-500 hover:text-red-600 hover:bg-red-50 rounded transition-colors cursor-pointer"
+                  title="Delete"
+                  onClick={() => onDelete(product.id)}
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              </div>
+            </td>
+          </tr>
+        );
+      })}
     </tbody>
   );
 }

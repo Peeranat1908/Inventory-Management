@@ -1,8 +1,9 @@
 "use client";
 
-import Logo from "@/components/logo";
+import Image from "next/image";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { Eye, EyeOff } from "lucide-react";
 import { createApiUrl } from "@/api/createApiUrl";
 
 function parseErrorMessage(payload: unknown, status: number): string {
@@ -45,6 +46,7 @@ export default function LoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -77,7 +79,7 @@ export default function LoginPage() {
       }
 
       localStorage.setItem("token", token);
-      router.push("/suggestion");
+      router.push("/dashboard");
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : "Login failed";
       setError(message);
@@ -88,79 +90,114 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col md:flex-row">
-      {/* Left Column */}
-      <div className="md:w-1/2 w-full flex flex-col justify-center items-center bg-[#1389D8] py-8 px-4">
-        <div className="flex flex-col md:flex-row justify-center items-center w-full mb-8">
-          <h1 className="text-4xl md:text-3xl font-bold mb-4 text-white text-center md:text-left">
-            Manage Your Stock Easier.
-          </h1>
-          <div className="bg-[#1389D8] w-32 h-12 md:w-40 md:h-20"></div>
+    <div className="min-h-screen bg-[#fafafa] flex flex-col justify-center items-center px-4 py-12">
+      <div className="w-full max-w-[390px]">
+        {/* Brand Logo */}
+        <div className="flex justify-center mb-5">
+          <Image
+            src="/img/Logo_remove.png"
+            alt="WareLink"
+            width={340}
+            height={110}
+            className="w-64 sm:w-72 h-auto object-contain"
+            priority
+          />
         </div>
-      </div>
-      {/* Right Column */}
-      <div className="md:w-1/2 w-full flex flex-col justify-center items-center bg-white py-8 px-4">
-        <div className="flex flex-col justify-center items-center w-full h-full">
-          <Logo />
-          <h2 className="text-xl md:text-2xl font-bold text-gray-700 mb-6 text-center">
-            Login your account
-          </h2>
 
-          {error && <p className="text-red-600 text-sm mb-2">{error}</p>}
+        {/* Form Card */}
+        <div className="bg-white rounded-lg border border-zinc-200 p-6 sm:p-7 shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
+          <div className="mb-6">
+            <h1 className="text-lg font-semibold text-zinc-950 tracking-tight">
+              Sign in to WareLink
+            </h1>
+            <p className="text-[13px] text-zinc-500 mt-1">
+              Enter your credentials to access inventory operations.
+            </p>
+          </div>
 
-          <form
-            onSubmit={onSubmit}
-            className="w-full flex flex-col gap-4 max-w-sm"
-          >
-            <div className="flex flex-col gap-1">
-              <label className="text-gray-800 font-light" htmlFor="email">
+          {error && (
+            <div className="mb-4 rounded-md bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700">
+              {error}
+            </div>
+          )}
+
+          <form onSubmit={onSubmit} className="space-y-4">
+            <div>
+              <label
+                htmlFor="email"
+                className="block text-xs font-medium text-zinc-700 mb-1.5"
+              >
                 Email
               </label>
               <input
                 id="email"
                 type="text"
-                placeholder="Email or Phone number"
-                className="rounded px-3 py-2 w-full text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-400 transition bg-gray-200"
+                placeholder="admin@example.com"
+                className="w-full px-3 py-2 text-sm bg-white border border-zinc-300 rounded-md text-zinc-950 placeholder:text-zinc-400 focus:outline-none focus:border-[#337bb3] focus:ring-2 focus:ring-[#337bb3]/15 transition"
                 autoComplete="username"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
               />
             </div>
-            <div className="flex flex-col gap-1">
-              <label className="text-gray-800 font-light" htmlFor="password">
+
+            <div>
+              <label
+                htmlFor="password"
+                className="block text-xs font-medium text-zinc-700 mb-1.5"
+              >
                 Password
               </label>
-              <input
-                id="password"
-                type="password"
-                placeholder="Password"
-                className="rounded px-3 py-2 w-full text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-400 transition bg-gray-200"
-                autoComplete="current-password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-              />
+              <div className="relative">
+                <input
+                  id="password"
+                  type={showPassword ? "text" : "password"}
+                  placeholder="Enter your password"
+                  className="w-full px-3 pr-9 py-2 text-sm bg-white border border-zinc-300 rounded-md text-zinc-950 placeholder:text-zinc-400 focus:outline-none focus:border-[#337bb3] focus:ring-2 focus:ring-[#337bb3]/15 transition"
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-700 cursor-pointer"
+                >
+                  {showPassword ? (
+                    <EyeOff className="h-4 w-4" />
+                  ) : (
+                    <Eye className="h-4 w-4" />
+                  )}
+                </button>
+              </div>
             </div>
+
             <button
               type="submit"
               disabled={loading}
-              className="bg-blue-500 text-white rounded px-4 py-2 mt-2 hover:bg-blue-600 transition"
+              className="w-full bg-[#337bb3] hover:bg-[#296594] disabled:opacity-50 text-white text-sm font-medium rounded-md px-4 py-2 transition-colors cursor-pointer"
             >
-              {loading ? "Logging in..." : "Login"}
+              {loading ? "Signing in..." : "Sign in"}
             </button>
+          </form>
+
+          <div className="mt-5 pt-4 border-t border-zinc-100 flex items-center justify-between text-xs text-zinc-500">
+            <span className="font-mono-num">admin@example.com</span>
             <button
               type="button"
               disabled={loading}
               onClick={() => {
                 setEmail("admin@example.com");
                 setPassword("adminpassword");
+                setError(null);
               }}
-              className="border border-blue-500 text-blue-600 rounded px-4 py-2 text-sm hover:bg-blue-50 transition"
+              className="font-medium text-[#337bb3] hover:text-[#296594] hover:underline cursor-pointer"
             >
-              Fill Demo Admin Credentials
+              Use demo account
             </button>
-          </form>
+          </div>
         </div>
       </div>
     </div>

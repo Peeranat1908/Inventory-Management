@@ -32,7 +32,7 @@ export default function ProductExportButton({
   categoryNameById,
   supplierNameById,
   filename = `products_${new Date().toISOString().slice(0, 10)}.csv`,
-  className = "px-4 py-2 border rounded-md flex items-center text-gray-700 hover:bg-gray-100",
+  className = "inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-zinc-200 rounded-md bg-white text-zinc-700 hover:bg-zinc-50 transition cursor-pointer",
 }: Props) {
   const onClick = React.useCallback(() => {
     const headers = [

@@ -1,12 +1,50 @@
 "use client";
-import {
-  CubeIcon,
-  ClipboardDocumentListIcon,
-  ShoppingCartIcon,
-  ChartBarIcon,
-} from "@heroicons/react/24/solid";
+
+import Image from "next/image";
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
+import {
+  LayoutDashboard,
+  Package,
+  ShoppingCart,
+  Truck,
+  History,
+  ChevronRight,
+} from "lucide-react";
+
+const modules = [
+  {
+    title: "Overview",
+    description: "Stock metrics, low-stock alerts, and supplier breakdown",
+    href: "/dashboard",
+    icon: LayoutDashboard,
+  },
+  {
+    title: "Inventory",
+    description: "Product catalog, unit quantities, categories, and CSV export",
+    href: "/products",
+    icon: Package,
+  },
+  {
+    title: "Orders",
+    description: "Purchase and fulfillment orders with status tracking",
+    href: "/orders",
+    icon: ShoppingCart,
+  },
+  {
+    title: "Suppliers",
+    description: "Vendor directory and contact records",
+    href: "/supplier",
+    icon: Truck,
+  },
+  {
+    title: "Activity",
+    description: "Audit log of stock additions, edits, and removals",
+    href: "/product-history",
+    icon: History,
+  },
+];
 
 export default function SuggestionPage() {
   const router = useRouter();
@@ -20,71 +58,57 @@ export default function SuggestionPage() {
   }, [router]);
 
   return (
-    <div className="min-h-screen flex flex-col md:flex-row">
-      {/* Left Side */}
-      <div className="md:w-1/2 w-full flex flex-col justify-center items-center bg-[#1389D8] py-12 px-4">
-        {/* Logo */}
-        <CubeIcon className="h-24 w-24 text-white mb-6" />
-        <h1 className="text-5xl font-bold mb-4 text-white">WareLink</h1>
-        <div className="bg-white w-full max-w-md p-6 rounded-lg shadow">
-          <p className="text-base text-gray-800 leading-relaxed">
-            Streamline your business with our comprehensive inventory management
-            solution featuring real-time tracking, automated alerts, and
-            detailed analytics.
-            <br />
-            <br />
-            Perfect for retailers and warehouses of any size, our platform
-            reduces costs, prevents stockouts, and integrates seamlessly with
-            your existing systems.
+    <div className="min-h-screen bg-[#fafafa] flex flex-col justify-center py-12 px-4">
+      <div className="max-w-lg mx-auto w-full">
+        <div className="mb-6">
+          <Image
+            src="/img/Logo_remove.png"
+            alt="WareLink"
+            width={160}
+            height={42}
+            className="h-8 w-auto object-contain mb-4"
+            priority
+          />
+          <h1 className="text-xl font-semibold text-zinc-950 tracking-tight">
+            Workspace Modules
+          </h1>
+          <p className="text-sm text-zinc-500 mt-1">
+            Select a section below to open your inventory workspace.
           </p>
         </div>
-      </div>
 
-      {/* Right Side */}
-      <div className="md:w-1/2 w-full flex flex-col justify-center items-center bg-white py-12 px-4">
-        <h1 className="text-5xl font-bold mb-8 text-gray-800">Overview</h1>
-
-        <div className="flex items-center bg-white w-full max-w-md p-6 rounded-lg shadow mb-6">
-          <CubeIcon className="h-12 w-12 text-[#4B5563] mr-4" />
-          <div>
-            <h2 className="text-lg font-semibold text-gray-800">Dashboard</h2>
-            <p className="text-gray-600">Overview & alerts</p>
-          </div>
+        <div className="bg-white rounded-lg border border-zinc-200 divide-y divide-zinc-100 overflow-hidden">
+          {modules.map((mod) => {
+            const Icon = mod.icon;
+            return (
+              <Link
+                key={mod.title}
+                href={mod.href}
+                className="group flex items-center justify-between px-4 py-3.5 hover:bg-zinc-50 transition-colors"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <Icon className="h-4 w-4 text-zinc-400 group-hover:text-[#337bb3] flex-shrink-0 transition-colors" />
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium text-zinc-900 group-hover:text-[#337bb3] transition-colors">
+                      {mod.title}
+                    </p>
+                    <p className="text-xs text-zinc-500 truncate">
+                      {mod.description}
+                    </p>
+                  </div>
+                </div>
+                <ChevronRight className="h-4 w-4 text-zinc-300 group-hover:text-zinc-500 flex-shrink-0" />
+              </Link>
+            );
+          })}
         </div>
 
-        <div className="flex items-center bg-white w-full max-w-md p-6 rounded-lg shadow mb-6">
-          <ClipboardDocumentListIcon className="h-12 w-12 text-[#4B5563] mr-4" />
-          <div>
-            <h2 className="text-lg font-semibold text-gray-800 mb-2">
-              Inventory
-            </h2>
-            <p className="text-gray-600">
-              All Products, Stock Levels, Locations, Adjustments
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center bg-white w-full max-w-md p-6 rounded-lg shadow mb-6">
-          <ShoppingCartIcon className="h-12 w-12 text-[#4B5563] mr-4" />
-          <div>
-            <h2 className="text-lg font-semibold text-gray-800 mb-2">Order</h2>
-            <p className="text-gray-600">Purchase, sales, transfers</p>
-          </div>
-        </div>
-
-        <div className="flex items-center bg-white w-full max-w-md p-6 rounded-lg shadow">
-          <ChartBarIcon className="h-12 w-12 text-[#4B5563] mr-4" />
-          <div>
-            <h2 className="text-lg font-semibold text-gray-800 mb-2">Report</h2>
-            <p className="text-gray-600">Analytics & forecasting</p>
-          </div>
-        </div>
-        <div className="w-full max-w-md flex justify-end mt-6">
+        <div className="mt-5 flex justify-end">
           <button
-            className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md flex items-center"
             onClick={() => router.push("/dashboard")}
+            className="bg-[#337bb3] hover:bg-[#296594] text-white text-sm font-medium px-4 py-2 rounded-md transition-colors cursor-pointer"
           >
-            Start
+            Open Dashboard
           </button>
         </div>
       </div>

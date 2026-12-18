@@ -8,17 +8,14 @@ import {
   type ReactNode,
 } from "react";
 import {
-  Package,
-  Menu,
-  X,
-  AlertTriangle,
-  DollarSign,
   Search,
   Plus,
   Filter,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
+import AppShell from "@/components/app-shell";
 import AddProductForm from "@/components/products/add-product-form";
-import Sidebar from "@/components/sidebar";
 import EditProductForm from "@/components/products/edit-product-form";
 import CategoryFilterModal, {
   Category,
@@ -36,7 +33,6 @@ import {
   createCategory as apiCreateCategory,
   deleteCategory as apiDeleteCategory,
 } from "@/api/product/categories";
-import WelcomeUser from "@/components/welcome";
 import { getSuppliers as apiGetSuppliers } from "@/api/product/suppliers";
 import ProductExportButton from "@/components/products/product-export";
 
@@ -46,9 +42,14 @@ interface InventoryStats {
   totalValue: number;
 }
 
+const formatCurrency = (amount: number) =>
+  new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+    maximumFractionDigits: 0,
+  }).format(amount);
+
 export default function InventoryPage() {
-  const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [currentPage] = useState("/products");
   const [products, setProducts] = useState<Product[]>([]);
   const [filteredProducts, setFilteredProducts] = useState<Product[]>([]);
   const [stats, setStats] = useState<InventoryStats>({
@@ -74,11 +75,11 @@ export default function InventoryPage() {
   const [detailsOpen, setDetailsOpen] = useState(false);
 
   const skeletonRowKeys = useMemo(
-    () => Array.from({ length: 8 }, () => crypto.randomUUID()),
+    () => Array.from({ length: 6 }, (_, i) => `row-${i}`),
     []
   );
   const skeletonCellKeys = useMemo(
-    () => Array.from({ length: 7 }, () => crypto.randomUUID()),
+    () => Array.from({ length: 7 }, (_, i) => `cell-${i}`),
     []
   );
 
@@ -204,13 +205,6 @@ export default function InventoryPage() {
     }
   };
 
-  const handleLogout = () => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
-    localStorage.removeItem("username");
-    window.location.href = "/";
-  };
-
   const handleDelete = async (id: string) => {
     if (!confirm("Delete this product?")) return;
     const token = localStorage.getItem("token") || "";
@@ -233,7 +227,10 @@ export default function InventoryPage() {
     indexOfFirstProduct,
     indexOfLastProduct
   );
-  const totalPages = Math.ceil(filteredProducts.length / productsPerPage);
+  const totalPages = Math.max(
+    1,
+    Math.ceil(filteredProducts.length / productsPerPage)
+  );
 
   const openAddModal = () => setShowModal(true);
 
@@ -245,14 +242,14 @@ export default function InventoryPage() {
   let listContent: ReactNode;
   if (loading) {
     listContent = (
-      <div className="divide-y">
+      <div className="divide-y divide-zinc-100">
         {skeletonRowKeys.map((rowKey) => (
           <div
             key={rowKey}
-            className="grid grid-cols-7 gap-4 p-4 animate-pulse"
+            className="grid grid-cols-7 gap-4 px-5 py-3.5 animate-pulse"
           >
             {skeletonCellKeys.map((cellKey) => (
-              <div key={cellKey} className="h-4 bg-gray-200 rounded w-3/4" />
+              <div key={cellKey} className="h-4 bg-zinc-200 rounded w-3/4" />
             ))}
           </div>
         ))}
@@ -260,15 +257,12 @@ export default function InventoryPage() {
     );
   } else if (currentProducts.length === 0) {
     listContent = (
-      <div className="p-8 text-center">
-        <Package className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-        <h3 className="text-lg font-medium text-gray-900 mb-2">
-          No products found
-        </h3>
-        <p className="text-gray-600 mb-4">
-          {searchTerm || activeFilter === "Low Stock"
-            ? "No products match your current filters."
-            : "Start by adding products to your inventory."}
+      <div className="py-14 px-6 text-center">
+        <p className="text-sm font-medium text-zinc-900">No products found</p>
+        <p className="text-xs text-zinc-500 mt-1">
+          {searchTerm || activeFilter === "Low Stock" || selectedCategoryId
+            ? "Try adjusting your search or filter criteria."
+            : "Add your first product to start tracking inventory."}
         </p>
       </div>
     );
@@ -278,14 +272,14 @@ export default function InventoryPage() {
         <div className="overflow-x-auto">
           <table className="min-w-full text-sm">
             <thead>
-              <tr className="bg-gray-50 text-gray-700 text-left">
-                <th className="py-3 px-4 font-medium">Product</th>
-                <th className="py-3 px-4 font-medium">Product ID</th>
-                <th className="py-3 px-4 font-medium">Category</th>
-                <th className="py-3 px-4 font-medium">Quantity</th>
-                <th className="py-3 px-4 font-medium">Price</th>
-                <th className="py-3 px-4 font-medium">Supplier</th>
-                <th className="py-3 px-4 font-medium">Actions</th>
+              <tr className="bg-zinc-50 border-y border-zinc-200 text-zinc-500 text-left text-[11px] font-medium uppercase tracking-wider">
+                <th className="py-2.5 px-5">Product</th>
+                <th className="py-2.5 px-4">ID</th>
+                <th className="py-2.5 px-4">Category</th>
+                <th className="py-2.5 px-4">Stock</th>
+                <th className="py-2.5 px-4">Price</th>
+                <th className="py-2.5 px-4">Supplier</th>
+                <th className="py-2.5 px-5 text-right">Actions</th>
               </tr>
             </thead>
 
@@ -300,226 +294,164 @@ export default function InventoryPage() {
           </table>
         </div>
 
-        <div className="flex justify-between items-center mt-4">
-          <button
-            className="px-4 py-2 border rounded bg-gray-100 text-gray-700 disabled:opacity-50"
-            disabled={pageNumber === 1}
-            onClick={() => setPageNumber((p) => Math.max(1, p - 1))}
-          >
-            Previous
-          </button>
-          <span className="text-gray-500 text-sm">
-            Page {pageNumber} of {totalPages}
-          </span>
-          <button
-            className="px-4 py-2 border rounded bg-gray-100 text-gray-700 disabled:opacity-50"
-            disabled={pageNumber === totalPages}
-            onClick={() => setPageNumber((p) => Math.min(totalPages, p + 1))}
-          >
-            Next
-          </button>
+        <div className="flex items-center justify-between px-5 py-3 border-t border-zinc-200 bg-zinc-50/50">
+          <p className="text-xs text-zinc-500 font-mono-num">
+            {indexOfFirstProduct + 1}–
+            {Math.min(indexOfLastProduct, filteredProducts.length)} of{" "}
+            {filteredProducts.length}
+          </p>
+          <div className="flex items-center gap-1.5">
+            <button
+              className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium border border-zinc-200 rounded-md bg-white text-zinc-700 hover:bg-zinc-50 disabled:opacity-40 transition cursor-pointer"
+              disabled={pageNumber === 1}
+              onClick={() => setPageNumber((p) => Math.max(1, p - 1))}
+            >
+              <ChevronLeft className="h-3.5 w-3.5" />
+              Prev
+            </button>
+            <span className="text-xs text-zinc-600 px-2 font-mono-num">
+              {pageNumber} / {totalPages}
+            </span>
+            <button
+              className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium border border-zinc-200 rounded-md bg-white text-zinc-700 hover:bg-zinc-50 disabled:opacity-40 transition cursor-pointer"
+              disabled={pageNumber === totalPages}
+              onClick={() => setPageNumber((p) => Math.min(totalPages, p + 1))}
+            >
+              Next
+              <ChevronRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
         </div>
       </>
     );
   }
 
   return (
-    <div className="h-screen flex overflow-hidden bg-gray-100">
-      {sidebarOpen && (
-        <div className="fixed inset-0 flex z-40 md:hidden">
-          <button
-            type="button"
-            aria-label="Close sidebar overlay"
-            className="fixed inset-0 bg-gray-600 bg-opacity-75"
-            onClick={() => setSidebarOpen(false)}
-          />
-          <div className="relative flex-1 flex flex-col max-w-xs w-full bg-white">
-            <div className="absolute top-0 right-0 -mr-12 pt-2">
-              <button
-                type="button"
-                className="ml-1 flex items-center justify-center h-10 w-10 rounded-full"
-                onClick={() => setSidebarOpen(false)}
+    <AppShell
+      title="Inventory"
+      subtitle="Products & stock levels"
+      currentPage="/products"
+      ariaBusy={loading}
+    >
+      <div className="space-y-5">
+        {/* KPI Strip */}
+        {loading ? (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 animate-pulse">
+            {[1, 2, 3].map((i) => (
+              <div
+                key={i}
+                className="bg-white rounded-lg p-5 border border-zinc-200 h-24"
               >
-                <X className="h-6 w-6 text-white" />
-              </button>
-            </div>
-            <Sidebar currentPage={currentPage} onLogout={handleLogout} />
+                <div className="h-3 bg-zinc-200 rounded w-24 mb-3" />
+                <div className="h-6 bg-zinc-200 rounded w-20" />
+              </div>
+            ))}
           </div>
-        </div>
-      )}
-
-      <div className="hidden md:flex md:flex-shrink-0">
-        <div className="flex flex-col w-64">
-          <Sidebar currentPage={currentPage} onLogout={handleLogout} />
-        </div>
-      </div>
-
-      <div className="flex flex-col w-0 flex-1 overflow-hidden">
-        <div className="relative z-10 flex-shrink-0 flex h-16 bg-white shadow">
-          <button
-            type="button"
-            className="px-4 border-r border-gray-200 text-gray-500 md:hidden"
-            onClick={() => setSidebarOpen(true)}
-          >
-            <Menu className="h-6 w-6" />
-          </button>
-          <div className="flex-1 px-4 flex justify-between items-center">
-            <div className="flex-1 flex">
-              <h1 className="text-2xl font-semibold text-gray-900 flex items-center">
-                <Package className="h-8 w-8 mr-3 text-indigo-600" />
-                Inventory Management
-              </h1>
-            </div>
-            <div className="ml-4 flex items-center md:ml-6 space-x-4">
-              <WelcomeUser />
-            </div>
-          </div>
-        </div>
-
-        <main
-          className="flex-1 relative overflow-y-auto focus:outline-none"
-          aria-busy={loading}
-        >
-          <div className="p-6 bg-gray-50">
-            <div className="mb-6">
-              <h1 className="text-2xl font-bold text-gray-900">
-                Inventory Management
-              </h1>
-              <p className="text-gray-600">
-                Manage your product inventory and track stock levels
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="bg-white rounded-lg p-5 border border-zinc-200">
+              <p className="text-xs font-medium text-zinc-500">Total products</p>
+              <p className="text-2xl font-semibold text-zinc-950 mt-1.5 font-mono-num">
+                {stats.totalProducts.toLocaleString()}
               </p>
             </div>
-
-            {loading ? (
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8 animate-pulse">
-                {[1, 2, 3].map((i) => (
-                  <div
-                    key={i}
-                    className="bg-white rounded-lg p-6 shadow-sm border"
-                  >
-                    <div className="h-4 bg-gray-200 rounded w-24 mb-3" />
-                    <div className="h-8 bg-gray-200 rounded w-32" />
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-                <div className="bg-white rounded-lg p-6 shadow-sm border">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-gray-600 text-sm font-medium">
-                        Total Products
-                      </p>
-                      <p className="text-3xl font-bold text-gray-900 mt-1">
-                        {stats.totalProducts}
-                      </p>
-                    </div>
-                    <Package className="h-12 w-12 text-blue-600" />
-                  </div>
-                </div>
-                <div className="bg-white rounded-lg p-6 shadow-sm border">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-gray-600 text-sm font-medium">
-                        Low Stock
-                      </p>
-                      <p className="text-3xl font-bold text-gray-900 mt-1">
-                        {stats.lowStockCount}
-                      </p>
-                    </div>
-                    <AlertTriangle className="h-12 w-12 text-orange-600" />
-                  </div>
-                </div>
-                <div className="bg-white rounded-lg p-6 shadow-sm border">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-gray-600 text-sm font-medium">
-                        Total Value
-                      </p>
-                      <p className="text-3xl font-bold text-gray-900 mt-1">
-                        {stats.totalValue.toLocaleString()}
-                      </p>
-                    </div>
-                    <DollarSign className="h-12 w-12 text-green-600" />
-                  </div>
-                </div>
-              </div>
-            )}
-
-            <div className="space-y-4 mb-6">
-              <div className="flex flex-wrap gap-2">
-                <button
-                  onClick={() => setActiveFilter("All Products")}
-                  className={`px-4 py-2 rounded-md text-sm font-medium ${
-                    activeFilter === "All Products"
-                      ? "bg-blue-600 text-white"
-                      : "bg-gray-200 text-gray-700 hover:bg-gray-300"
-                  }`}
-                  aria-pressed={activeFilter === "All Products"}
-                >
-                  All Products
-                </button>
-                <button
-                  onClick={() => setActiveFilter("Low Stock")}
-                  className={`px-4 py-2 rounded-md text-sm font-medium ${
-                    activeFilter === "Low Stock"
-                      ? "bg-blue-600 text-white"
-                      : "bg-gray-200 text-gray-700 hover:bg-gray-300"
-                  }`}
-                  aria-pressed={activeFilter === "Low Stock"}
-                >
-                  Low Stock
-                </button>
-              </div>
-
-              <div className="bg-white rounded-xl border shadow-sm p-6">
-                {/* Title + Controls */}
-                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-4">
-                  <h2 className="text-xl font-bold text-gray-900">Products</h2>
-
-                  <div className="flex items-center gap-3">
-                    <div className="relative">
-                      <Search className="h-4 w-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                      <input
-                        type="text"
-                        placeholder="Search"
-                        value={searchTerm}
-                        onChange={(e) => setSearchTerm(e.target.value)}
-                        aria-label="Search products"
-                        className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-md text-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                      />
-                    </div>
-
-                    <button
-                      onClick={openAddModal}
-                      className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md flex items-center"
-                    >
-                      <Plus className="h-4 w-4 mr-2" />
-                      Add Product
-                    </button>
-
-                    <button
-                      onClick={() => setShowFilterModal(true)}
-                      className="px-4 py-2 border rounded-md flex items-center text-gray-700 hover:bg-gray-100"
-                      title="Filter by category"
-                    >
-                      <Filter className="h-4 w-4 mr-2" />
-                      Filter
-                    </button>
-
-                    <ProductExportButton
-                      products={filteredProducts}
-                      categoryNameById={categoryNameById}
-                      supplierNameById={supplierNameById}
-                    />
-                  </div>
-                </div>
-
-                {listContent}
-              </div>
+            <div className="bg-white rounded-lg p-5 border border-zinc-200">
+              <p className="text-xs font-medium text-zinc-500">
+                Low stock (&lt; 50 units)
+              </p>
+              <p className="text-2xl font-semibold text-zinc-950 mt-1.5 font-mono-num">
+                {stats.lowStockCount.toLocaleString()}
+              </p>
+            </div>
+            <div className="bg-white rounded-lg p-5 border border-zinc-200">
+              <p className="text-xs font-medium text-zinc-500">
+                Total inventory value
+              </p>
+              <p className="text-2xl font-semibold text-zinc-950 mt-1.5 font-mono-num">
+                {formatCurrency(stats.totalValue)}
+              </p>
             </div>
           </div>
-        </main>
+        )}
+
+        {/* Table Card */}
+        <div className="bg-white rounded-lg border border-zinc-200 overflow-hidden">
+          <div className="p-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+            {/* Filter Tabs */}
+            <div className="inline-flex items-center rounded-md bg-zinc-100 p-0.5 self-start">
+              <button
+                onClick={() => setActiveFilter("All Products")}
+                className={`px-3 py-1 rounded text-xs font-medium transition cursor-pointer ${
+                  activeFilter === "All Products"
+                    ? "bg-white text-zinc-950 shadow-2xs"
+                    : "text-zinc-600 hover:text-zinc-900"
+                }`}
+                aria-pressed={activeFilter === "All Products"}
+              >
+                All Products
+              </button>
+              <button
+                onClick={() => setActiveFilter("Low Stock")}
+                className={`px-3 py-1 rounded text-xs font-medium transition cursor-pointer ${
+                  activeFilter === "Low Stock"
+                    ? "bg-white text-zinc-950 shadow-2xs"
+                    : "text-zinc-600 hover:text-zinc-900"
+                }`}
+                aria-pressed={activeFilter === "Low Stock"}
+              >
+                Low Stock
+              </button>
+            </div>
+
+            {/* Controls */}
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="relative flex-1 sm:flex-initial sm:w-56">
+                <Search className="h-3.5 w-3.5 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  placeholder="Search products..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  aria-label="Search products"
+                  className="w-full pl-8 pr-3 py-1.5 text-xs bg-white border border-zinc-200 rounded-md text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-[#337bb3] focus:ring-2 focus:ring-[#337bb3]/15 transition"
+                />
+              </div>
+
+              <button
+                onClick={() => setShowFilterModal(true)}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border rounded-md transition cursor-pointer ${
+                  selectedCategoryId
+                    ? "bg-[#eef5fa] border-[#c5ddf0] text-[#235a85]"
+                    : "bg-white border-zinc-200 text-zinc-700 hover:bg-zinc-50"
+                }`}
+                title="Filter by category"
+              >
+                <Filter className="h-3.5 w-3.5" />
+                <span>
+                  {selectedCategoryId
+                    ? categoryNameById[selectedCategoryId] || "Category"
+                    : "Category"}
+                </span>
+              </button>
+
+              <ProductExportButton
+                products={filteredProducts}
+                categoryNameById={categoryNameById}
+                supplierNameById={supplierNameById}
+              />
+
+              <button
+                onClick={openAddModal}
+                className="inline-flex items-center gap-1.5 bg-[#337bb3] hover:bg-[#296594] text-white text-xs font-medium px-3.5 py-1.5 rounded-md transition cursor-pointer"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                <span>Add product</span>
+              </button>
+            </div>
+          </div>
+
+          {listContent}
+        </div>
       </div>
 
       <AddProductForm
@@ -564,6 +496,6 @@ export default function InventoryPage() {
             : undefined
         }
       />
-    </div>
+    </AppShell>
   );
 }

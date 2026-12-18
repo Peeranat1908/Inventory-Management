@@ -1,52 +1,45 @@
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap");
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #fafafa;
+  --foreground: #09090b;
+  --brand: #337bb3;
+  --brand-hover: #296594;
+  --brand-soft: #eef5fa;
+  --brand-border: #c5ddf0;
 }
 
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-@font-face {
-  font-family: "Cloud Bold";
-  src: url("/fonts/Cloud-Bold.ttf") format("truetype");
-  font-weight: bold;
-  font-style: normal;
-}
-.font-cloud-bold {
-  font-family: "Cloud Bold", sans-serif;
+html {
+  color-scheme: light;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: "Poppins", sans-serif;
+  font-family: var(--font-geist-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
-.sidebar-item {
-  transition: transform 0.22s cubic-bezier(0.24, 0.8, 0.42, 1),
-    background-color 0.22s cubic-bezier(0.24, 0.8, 0.42, 1),
-    color 0.22s cubic-bezier(0.24, 0.8, 0.42, 1);
-  will-change: transform, background-color, color;
-  backface-visibility: hidden;
-}
-.sidebar-item:hover {
-  transform: translateX(4px);
+.font-mono-num {
+  font-family: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
 }
 
-@keyframes sidebarFade {
-  from {
-    opacity: 0;
-    transform: translateX(-6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #d4d4d8;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #a1a1aa;
 }
