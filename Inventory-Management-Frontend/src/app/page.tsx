@@ -93,13 +93,13 @@ export default function LoginPage() {
     <div className="min-h-screen bg-[#fafafa] flex flex-col justify-center items-center px-4 py-12">
       <div className="w-full max-w-[390px]">
         {/* Brand Logo */}
-        <div className="flex justify-center mb-7">
+        <div className="flex justify-center mb-5">
           <Image
             src="/img/Logo_remove.png"
             alt="WareLink"
-            width={190}
-            height={50}
-            className="h-10 w-auto object-contain"
+            width={340}
+            height={110}
+            className="w-64 sm:w-72 h-auto object-contain"
             priority
           />
         </div>
