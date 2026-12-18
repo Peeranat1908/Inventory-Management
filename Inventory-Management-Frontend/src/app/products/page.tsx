@@ -9,16 +9,16 @@ import {
 } from "react";
 import {
   Package,
-  Menu,
-  X,
   AlertTriangle,
   DollarSign,
   Search,
   Plus,
   Filter,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
+import AppShell from "@/components/app-shell";
 import AddProductForm from "@/components/products/add-product-form";
-import Sidebar from "@/components/sidebar";
 import EditProductForm from "@/components/products/edit-product-form";
 import CategoryFilterModal, {
   Category,
@@ -36,7 +36,6 @@ import {
   createCategory as apiCreateCategory,
   deleteCategory as apiDeleteCategory,
 } from "@/api/product/categories";
-import WelcomeUser from "@/components/welcome";
 import { getSuppliers as apiGetSuppliers } from "@/api/product/suppliers";
 import ProductExportButton from "@/components/products/product-export";
 
@@ -46,9 +45,14 @@ interface InventoryStats {
   totalValue: number;
 }
 
+const formatCurrency = (amount: number) =>
+  new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+    maximumFractionDigits: 0,
+  }).format(amount);
+
 export default function InventoryPage() {
-  const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [currentPage] = useState("/products");
   const [products, setProducts] = useState<Product[]>([]);
   const [filteredProducts, setFilteredProducts] = useState<Product[]>([]);
   const [stats, setStats] = useState<InventoryStats>({
@@ -74,11 +78,11 @@ export default function InventoryPage() {
   const [detailsOpen, setDetailsOpen] = useState(false);
 
   const skeletonRowKeys = useMemo(
-    () => Array.from({ length: 8 }, () => crypto.randomUUID()),
+    () => Array.from({ length: 6 }, (_, i) => `row-${i}`),
     []
   );
   const skeletonCellKeys = useMemo(
-    () => Array.from({ length: 7 }, () => crypto.randomUUID()),
+    () => Array.from({ length: 7 }, (_, i) => `cell-${i}`),
     []
   );
 
@@ -204,13 +208,6 @@ export default function InventoryPage() {
     }
   };
 
-  const handleLogout = () => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
-    localStorage.removeItem("username");
-    window.location.href = "/";
-  };
-
   const handleDelete = async (id: string) => {
     if (!confirm("Delete this product?")) return;
     const token = localStorage.getItem("token") || "";
@@ -233,7 +230,10 @@ export default function InventoryPage() {
     indexOfFirstProduct,
     indexOfLastProduct
   );
-  const totalPages = Math.ceil(filteredProducts.length / productsPerPage);
+  const totalPages = Math.max(
+    1,
+    Math.ceil(filteredProducts.length / productsPerPage)
+  );
 
   const openAddModal = () => setShowModal(true);
 
@@ -245,14 +245,14 @@ export default function InventoryPage() {
   let listContent: ReactNode;
   if (loading) {
     listContent = (
-      <div className="divide-y">
+      <div className="divide-y divide-slate-100">
         {skeletonRowKeys.map((rowKey) => (
           <div
             key={rowKey}
-            className="grid grid-cols-7 gap-4 p-4 animate-pulse"
+            className="grid grid-cols-7 gap-4 px-6 py-4 animate-pulse"
           >
             {skeletonCellKeys.map((cellKey) => (
-              <div key={cellKey} className="h-4 bg-gray-200 rounded w-3/4" />
+              <div key={cellKey} className="h-4 bg-slate-200 rounded w-3/4" />
             ))}
           </div>
         ))}
@@ -260,16 +260,27 @@ export default function InventoryPage() {
     );
   } else if (currentProducts.length === 0) {
     listContent = (
-      <div className="p-8 text-center">
-        <Package className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-        <h3 className="text-lg font-medium text-gray-900 mb-2">
+      <div className="py-16 px-6 text-center">
+        <div className="h-12 w-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+          <Package className="h-6 w-6" />
+        </div>
+        <h3 className="text-sm font-semibold text-slate-900">
           No products found
         </h3>
-        <p className="text-gray-600 mb-4">
-          {searchTerm || activeFilter === "Low Stock"
-            ? "No products match your current filters."
-            : "Start by adding products to your inventory."}
+        <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
+          {searchTerm || activeFilter === "Low Stock" || selectedCategoryId
+            ? "Try adjusting your search or filter criteria."
+            : "Get started by adding your first product to the inventory."}
         </p>
+        {!searchTerm && activeFilter === "All Products" && !selectedCategoryId && (
+          <button
+            onClick={openAddModal}
+            className="mt-4 inline-flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold px-4 py-2 rounded-xl transition cursor-pointer"
+          >
+            <Plus className="h-4 w-4" />
+            Add Product
+          </button>
+        )}
       </div>
     );
   } else {
@@ -278,14 +289,14 @@ export default function InventoryPage() {
         <div className="overflow-x-auto">
           <table className="min-w-full text-sm">
             <thead>
-              <tr className="bg-gray-50 text-gray-700 text-left">
-                <th className="py-3 px-4 font-medium">Product</th>
-                <th className="py-3 px-4 font-medium">Product ID</th>
-                <th className="py-3 px-4 font-medium">Category</th>
-                <th className="py-3 px-4 font-medium">Quantity</th>
-                <th className="py-3 px-4 font-medium">Price</th>
-                <th className="py-3 px-4 font-medium">Supplier</th>
-                <th className="py-3 px-4 font-medium">Actions</th>
+              <tr className="bg-slate-50/80 border-y border-slate-100 text-slate-500 text-left text-xs font-semibold uppercase tracking-wider">
+                <th className="py-3.5 px-6">Product</th>
+                <th className="py-3.5 px-4">Product ID</th>
+                <th className="py-3.5 px-4">Category</th>
+                <th className="py-3.5 px-4">Stock</th>
+                <th className="py-3.5 px-4">Price</th>
+                <th className="py-3.5 px-4">Supplier</th>
+                <th className="py-3.5 px-6 text-right">Actions</th>
               </tr>
             </thead>
 
@@ -300,226 +311,194 @@ export default function InventoryPage() {
           </table>
         </div>
 
-        <div className="flex justify-between items-center mt-4">
-          <button
-            className="px-4 py-2 border rounded bg-gray-100 text-gray-700 disabled:opacity-50"
-            disabled={pageNumber === 1}
-            onClick={() => setPageNumber((p) => Math.max(1, p - 1))}
-          >
-            Previous
-          </button>
-          <span className="text-gray-500 text-sm">
-            Page {pageNumber} of {totalPages}
-          </span>
-          <button
-            className="px-4 py-2 border rounded bg-gray-100 text-gray-700 disabled:opacity-50"
-            disabled={pageNumber === totalPages}
-            onClick={() => setPageNumber((p) => Math.min(totalPages, p + 1))}
-          >
-            Next
-          </button>
+        <div className="flex items-center justify-between px-6 py-4 border-t border-slate-100 bg-slate-50/40">
+          <p className="text-xs text-slate-500">
+            Showing{" "}
+            <span className="font-semibold text-slate-700 font-mono-num">
+              {indexOfFirstProduct + 1}
+            </span>{" "}
+            to{" "}
+            <span className="font-semibold text-slate-700 font-mono-num">
+              {Math.min(indexOfLastProduct, filteredProducts.length)}
+            </span>{" "}
+            of{" "}
+            <span className="font-semibold text-slate-700 font-mono-num">
+              {filteredProducts.length}
+            </span>{" "}
+            products
+          </p>
+          <div className="flex items-center gap-2">
+            <button
+              className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium border border-slate-200 rounded-lg bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-40 transition cursor-pointer"
+              disabled={pageNumber === 1}
+              onClick={() => setPageNumber((p) => Math.max(1, p - 1))}
+            >
+              <ChevronLeft className="h-3.5 w-3.5" />
+              Previous
+            </button>
+            <span className="text-xs font-medium text-slate-600 px-2 font-mono-num">
+              {pageNumber} / {totalPages}
+            </span>
+            <button
+              className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium border border-slate-200 rounded-lg bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-40 transition cursor-pointer"
+              disabled={pageNumber === totalPages}
+              onClick={() => setPageNumber((p) => Math.min(totalPages, p + 1))}
+            >
+              Next
+              <ChevronRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
         </div>
       </>
     );
   }
 
   return (
-    <div className="h-screen flex overflow-hidden bg-gray-100">
-      {sidebarOpen && (
-        <div className="fixed inset-0 flex z-40 md:hidden">
-          <button
-            type="button"
-            aria-label="Close sidebar overlay"
-            className="fixed inset-0 bg-gray-600 bg-opacity-75"
-            onClick={() => setSidebarOpen(false)}
-          />
-          <div className="relative flex-1 flex flex-col max-w-xs w-full bg-white">
-            <div className="absolute top-0 right-0 -mr-12 pt-2">
-              <button
-                type="button"
-                className="ml-1 flex items-center justify-center h-10 w-10 rounded-full"
-                onClick={() => setSidebarOpen(false)}
+    <AppShell
+      title="Inventory"
+      subtitle="Manage product catalog, stock levels, and categories"
+      icon={<Package className="h-5 w-5" />}
+      currentPage="/products"
+      ariaBusy={loading}
+    >
+      <div className="space-y-6">
+        {/* KPI Cards */}
+        {loading ? (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5 animate-pulse">
+            {[1, 2, 3].map((i) => (
+              <div
+                key={i}
+                className="bg-white rounded-2xl p-5 border border-slate-200/80 h-28"
               >
-                <X className="h-6 w-6 text-white" />
+                <div className="h-3.5 bg-slate-200 rounded w-24 mb-4" />
+                <div className="h-8 bg-slate-200 rounded w-28" />
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            <div className="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-2xs flex items-center justify-between">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                  Total Products
+                </p>
+                <p className="text-3xl font-bold text-slate-900 mt-1.5 font-mono-num">
+                  {stats.totalProducts.toLocaleString()}
+                </p>
+              </div>
+              <div className="h-11 w-11 rounded-xl bg-indigo-50 border border-indigo-100 text-indigo-600 flex items-center justify-center">
+                <Package className="h-5 w-5" />
+              </div>
+            </div>
+
+            <div className="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-2xs flex items-center justify-between">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                  Low Stock (&lt; 50)
+                </p>
+                <p className="text-3xl font-bold text-slate-900 mt-1.5 font-mono-num">
+                  {stats.lowStockCount.toLocaleString()}
+                </p>
+              </div>
+              <div className="h-11 w-11 rounded-xl bg-amber-50 border border-amber-100 text-amber-600 flex items-center justify-center">
+                <AlertTriangle className="h-5 w-5" />
+              </div>
+            </div>
+
+            <div className="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-2xs flex items-center justify-between">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                  Total Inventory Value
+                </p>
+                <p className="text-3xl font-bold text-slate-900 mt-1.5 font-mono-num">
+                  {formatCurrency(stats.totalValue)}
+                </p>
+              </div>
+              <div className="h-11 w-11 rounded-xl bg-emerald-50 border border-emerald-100 text-emerald-600 flex items-center justify-center">
+                <DollarSign className="h-5 w-5" />
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Main Products Table Card */}
+        <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
+          <div className="p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+            {/* Segmented Filter Pills */}
+            <div className="inline-flex items-center rounded-xl bg-slate-100 p-1 self-start">
+              <button
+                onClick={() => setActiveFilter("All Products")}
+                className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
+                  activeFilter === "All Products"
+                    ? "bg-white text-slate-900 shadow-2xs"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+                aria-pressed={activeFilter === "All Products"}
+              >
+                All Products
+              </button>
+              <button
+                onClick={() => setActiveFilter("Low Stock")}
+                className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
+                  activeFilter === "Low Stock"
+                    ? "bg-white text-amber-700 shadow-2xs"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+                aria-pressed={activeFilter === "Low Stock"}
+              >
+                Low Stock
               </button>
             </div>
-            <Sidebar currentPage={currentPage} onLogout={handleLogout} />
-          </div>
-        </div>
-      )}
 
-      <div className="hidden md:flex md:flex-shrink-0">
-        <div className="flex flex-col w-64">
-          <Sidebar currentPage={currentPage} onLogout={handleLogout} />
-        </div>
-      </div>
-
-      <div className="flex flex-col w-0 flex-1 overflow-hidden">
-        <div className="relative z-10 flex-shrink-0 flex h-16 bg-white shadow">
-          <button
-            type="button"
-            className="px-4 border-r border-gray-200 text-gray-500 md:hidden"
-            onClick={() => setSidebarOpen(true)}
-          >
-            <Menu className="h-6 w-6" />
-          </button>
-          <div className="flex-1 px-4 flex justify-between items-center">
-            <div className="flex-1 flex">
-              <h1 className="text-2xl font-semibold text-gray-900 flex items-center">
-                <Package className="h-8 w-8 mr-3 text-indigo-600" />
-                Inventory Management
-              </h1>
-            </div>
-            <div className="ml-4 flex items-center md:ml-6 space-x-4">
-              <WelcomeUser />
-            </div>
-          </div>
-        </div>
-
-        <main
-          className="flex-1 relative overflow-y-auto focus:outline-none"
-          aria-busy={loading}
-        >
-          <div className="p-6 bg-gray-50">
-            <div className="mb-6">
-              <h1 className="text-2xl font-bold text-gray-900">
-                Inventory Management
-              </h1>
-              <p className="text-gray-600">
-                Manage your product inventory and track stock levels
-              </p>
-            </div>
-
-            {loading ? (
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8 animate-pulse">
-                {[1, 2, 3].map((i) => (
-                  <div
-                    key={i}
-                    className="bg-white rounded-lg p-6 shadow-sm border"
-                  >
-                    <div className="h-4 bg-gray-200 rounded w-24 mb-3" />
-                    <div className="h-8 bg-gray-200 rounded w-32" />
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-                <div className="bg-white rounded-lg p-6 shadow-sm border">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-gray-600 text-sm font-medium">
-                        Total Products
-                      </p>
-                      <p className="text-3xl font-bold text-gray-900 mt-1">
-                        {stats.totalProducts}
-                      </p>
-                    </div>
-                    <Package className="h-12 w-12 text-blue-600" />
-                  </div>
-                </div>
-                <div className="bg-white rounded-lg p-6 shadow-sm border">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-gray-600 text-sm font-medium">
-                        Low Stock
-                      </p>
-                      <p className="text-3xl font-bold text-gray-900 mt-1">
-                        {stats.lowStockCount}
-                      </p>
-                    </div>
-                    <AlertTriangle className="h-12 w-12 text-orange-600" />
-                  </div>
-                </div>
-                <div className="bg-white rounded-lg p-6 shadow-sm border">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-gray-600 text-sm font-medium">
-                        Total Value
-                      </p>
-                      <p className="text-3xl font-bold text-gray-900 mt-1">
-                        {stats.totalValue.toLocaleString()}
-                      </p>
-                    </div>
-                    <DollarSign className="h-12 w-12 text-green-600" />
-                  </div>
-                </div>
-              </div>
-            )}
-
-            <div className="space-y-4 mb-6">
-              <div className="flex flex-wrap gap-2">
-                <button
-                  onClick={() => setActiveFilter("All Products")}
-                  className={`px-4 py-2 rounded-md text-sm font-medium ${
-                    activeFilter === "All Products"
-                      ? "bg-blue-600 text-white"
-                      : "bg-gray-200 text-gray-700 hover:bg-gray-300"
-                  }`}
-                  aria-pressed={activeFilter === "All Products"}
-                >
-                  All Products
-                </button>
-                <button
-                  onClick={() => setActiveFilter("Low Stock")}
-                  className={`px-4 py-2 rounded-md text-sm font-medium ${
-                    activeFilter === "Low Stock"
-                      ? "bg-blue-600 text-white"
-                      : "bg-gray-200 text-gray-700 hover:bg-gray-300"
-                  }`}
-                  aria-pressed={activeFilter === "Low Stock"}
-                >
-                  Low Stock
-                </button>
+            {/* Search & Action Controls */}
+            <div className="flex flex-wrap items-center gap-2.5">
+              <div className="relative flex-1 sm:flex-initial sm:w-64">
+                <Search className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  placeholder="Search products..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  aria-label="Search products"
+                  className="w-full pl-9 pr-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl text-slate-800 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition"
+                />
               </div>
 
-              <div className="bg-white rounded-xl border shadow-sm p-6">
-                {/* Title + Controls */}
-                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-4">
-                  <h2 className="text-xl font-bold text-gray-900">Products</h2>
+              <button
+                onClick={() => setShowFilterModal(true)}
+                className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium border rounded-xl transition cursor-pointer ${
+                  selectedCategoryId
+                    ? "bg-indigo-50 border-indigo-200 text-indigo-700"
+                    : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
+                }`}
+                title="Filter by category"
+              >
+                <Filter className="h-4 w-4" />
+                <span>
+                  {selectedCategoryId
+                    ? categoryNameById[selectedCategoryId] || "Category"
+                    : "Filter"}
+                </span>
+              </button>
 
-                  <div className="flex items-center gap-3">
-                    <div className="relative">
-                      <Search className="h-4 w-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                      <input
-                        type="text"
-                        placeholder="Search"
-                        value={searchTerm}
-                        onChange={(e) => setSearchTerm(e.target.value)}
-                        aria-label="Search products"
-                        className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-md text-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                      />
-                    </div>
+              <ProductExportButton
+                products={filteredProducts}
+                categoryNameById={categoryNameById}
+                supplierNameById={supplierNameById}
+              />
 
-                    <button
-                      onClick={openAddModal}
-                      className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md flex items-center"
-                    >
-                      <Plus className="h-4 w-4 mr-2" />
-                      Add Product
-                    </button>
-
-                    <button
-                      onClick={() => setShowFilterModal(true)}
-                      className="px-4 py-2 border rounded-md flex items-center text-gray-700 hover:bg-gray-100"
-                      title="Filter by category"
-                    >
-                      <Filter className="h-4 w-4 mr-2" />
-                      Filter
-                    </button>
-
-                    <ProductExportButton
-                      products={filteredProducts}
-                      categoryNameById={categoryNameById}
-                      supplierNameById={supplierNameById}
-                    />
-                  </div>
-                </div>
-
-                {listContent}
-              </div>
+              <button
+                onClick={openAddModal}
+                className="inline-flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold px-4 py-2 rounded-xl shadow-xs shadow-indigo-600/20 transition cursor-pointer"
+              >
+                <Plus className="h-4 w-4" />
+                <span>Add Product</span>
+              </button>
             </div>
           </div>
-        </main>
+
+          {listContent}
+        </div>
       </div>
 
       <AddProductForm
@@ -564,6 +543,6 @@ export default function InventoryPage() {
             : undefined
         }
       />
-    </div>
+    </AppShell>
   );
 }

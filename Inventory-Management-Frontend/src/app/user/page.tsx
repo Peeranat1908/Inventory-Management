@@ -1,12 +1,11 @@
 "use client";
 
 import { useState, useEffect, useMemo } from "react";
-import { Users, Menu, X, Plus, Search, Edit, Trash2 } from "lucide-react";
-import Sidebar from "@/components/sidebar";
+import { Users, Plus, Search, Edit, Trash2, ShieldCheck } from "lucide-react";
+import AppShell from "@/components/app-shell";
 import AddUserForm from "@/components/users/add-user-form";
 import EditUserForm from "@/components/users/edit-user-form";
 import { getUsers, deleteUser } from "@/api/user/user";
-import WelcomeUser from "@/components/welcome";
 
 type User = {
   id: string;
@@ -17,9 +16,6 @@ type User = {
 };
 
 export default function UserPage() {
-  const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [currentPage] = useState<string>("/user");
-  const [activeTab] = useState("User List");
   const [search, setSearch] = useState("");
   const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
@@ -32,7 +28,6 @@ export default function UserPage() {
 
   async function loadUsers() {
     setLoading(true);
-
     try {
       const token = localStorage.getItem("token");
       if (!token) {
@@ -40,7 +35,6 @@ export default function UserPage() {
       }
 
       const data = await getUsers(token);
-
       const processedUsers: User[] = data.map((u) => ({
         ...u,
         status: "active",
@@ -67,7 +61,7 @@ export default function UserPage() {
       await loadUsers();
     } catch (err: any) {
       console.error(err);
-    } 
+    }
   }
 
   const filteredUsers = useMemo(
@@ -84,189 +78,174 @@ export default function UserPage() {
     [users, search]
   );
 
-  const handleLogout = () => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
-    localStorage.removeItem("username");
-    window.location.href = "/";
-  };
-
   return (
-    <div className="h-screen flex overflow-hidden bg-gray-100">
-      {sidebarOpen && (
-        <div className="fixed inset-0 flex z-40 md:hidden">
-          <button
-            type="button"
-            className="fixed inset-0 bg-gray-600 bg-opacity-75"
-            onClick={() => setSidebarOpen(false)}
-            aria-label="Close sidebar overlay"
-          />
-          <div className="relative flex-1 flex flex-col max-w-xs w-full bg-white">
-            <div className="absolute top-0 right-0 -mr-12 pt-2">
-              <button
-                type="button"
-                className="ml-1 flex items-center justify-center h-10 w-10 rounded-full focus:outline-none focus:ring-2 focus:ring-inset focus:ring-white"
-                onClick={() => setSidebarOpen(false)}
-              >
-                <X className="h-6 w-6 text-white" />
-              </button>
-            </div>
-            <Sidebar currentPage={currentPage} onLogout={handleLogout} />
+    <AppShell
+      title="User Management"
+      subtitle="Manage workspace accounts, roles, and access permissions"
+      icon={<Users className="h-5 w-5" />}
+      currentPage="/user"
+      ariaBusy={loading}
+    >
+      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
+        <div className="p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <h2 className="text-base font-semibold text-slate-900">
+              Team Members
+            </h2>
+            <p className="text-xs text-slate-500 mt-0.5">
+              {filteredUsers.length} registered accounts
+            </p>
           </div>
-        </div>
-      )}
 
-      <div className="hidden md:flex md:flex-shrink-0">
-        <div className="flex flex-col w-64">
-          <Sidebar currentPage={currentPage} onLogout={handleLogout} />
-        </div>
-      </div>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="relative flex-1 sm:flex-initial sm:w-64">
+              <Search className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                placeholder="Search users..."
+                className="w-full pl-9 pr-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl text-slate-800 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+            </div>
 
-      <div className="flex flex-col w-0 flex-1 overflow-hidden">
-        <div className="relative z-10 flex-shrink-0 flex h-16 bg-white shadow">
-          <button
-            type="button"
-            className="px-4 border-r border-gray-200 text-gray-500 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-indigo-500 md:hidden"
-            onClick={() => setSidebarOpen(true)}
-          >
-            <Menu className="h-6 w-6" />
-          </button>
-          <div className="flex-1 px-4 flex justify-between items-center">
-            <div className="flex-1 flex">
-              <h1 className="text-2xl font-semibold text-gray-900 flex items-center">
-                <Users className="h-8 w-8 mr-3 text-indigo-600" />
-                User Management
-              </h1>
-            </div>
-            <div className="ml-4 flex items-center md:ml-6 space-x-4">
-              <WelcomeUser />
-            </div>
+            <button
+              className="inline-flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold px-4 py-2 rounded-xl shadow-xs shadow-indigo-600/20 transition cursor-pointer"
+              onClick={() => setShowAddUser(true)}
+            >
+              <Plus className="h-4 w-4" />
+              <span>Add User</span>
+            </button>
           </div>
         </div>
 
-        <main className="flex-1 relative overflow-y-auto focus:outline-none">
-          <div className="p-6 bg-gray-50 min-h-screen">
-            <div className="flex justify-between items-center mb-4">
-              <h2 className="text-2xl font-bold text-gray-900">{activeTab}</h2>
-              {activeTab === "User List" && (
-                <button
-                  className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 flex items-center space-x-2"
-                  onClick={() => setShowAddUser(true)}
-                >
-                  <Plus className="h-4 w-4" />
-                  <span>Add User</span>
-                </button>
-              )}
-            </div>
-
-            <div className="mb-4">
-              <div className="relative">
-                <Search className="h-4 w-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                <input
-                  type="text"
-                  placeholder="Search users"
-                  className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-md text-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                />
-              </div>
-            </div>
-
-            {activeTab === "User List" && (
-              <div className="bg-white rounded-2xl shadow border">
-                {loading ? (
-                  <div className="py-10 text-center text-gray-500">
-                    Loading users...
-                  </div>
-                ) : (
-                  <table className="min-w-full">
-                    <thead>
-                      <tr className="bg-gray-50 text-gray-700 text-left">
-                        <th className="py-3 px-4 font-medium">Name</th>
-                        <th className="py-3 px-4 font-medium">Email</th>
-                        <th className="py-3 px-4 font-medium">Role</th>
-                        <th className="py-3 px-4 font-medium">Status</th>
-                        <th className="py-3 px-4 font-medium">Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {filteredUsers.map((u, idx) => (
-                        <tr
-                          key={u.id || u.email || idx}
-                          className={idx % 2 === 0 ? "bg-white" : "bg-gray-50"}
-                        >
-                          <td className="py-3 px-4 text-gray-700">
-                            {u.name || "-"}
-                          </td>
-                          <td className="py-3 px-4 text-blue-600">
-                            {u.email || "-"}
-                          </td>
-                          <td className="py-3 px-4 text-gray-700">
-                            {u.role || "user"}
-                          </td>
-                          <td className="py-3 px-4">
-                            <span
-                              className={`px-3 py-1 rounded text-xs font-semibold ${
-                                u.status === "active"
-                                  ? "bg-green-100 text-green-700"
-                                  : "bg-gray-200 text-gray-600"
-                              }`}
-                            >
-                              {u.status}
-                            </span>
-                          </td>
-                          <td className="py-3 px-4 flex gap-2">
-                            <button
-                              onClick={() => setEditingUser(u)}
-                              className="p-1 text-blue-600 hover:bg-blue-200 rounded"
-                              title="Edit"
-                            >
-                              <Edit className="h-4 w-4" />
-                            </button>
-
-                            <button
-                              onClick={() => onDelete(u.id)}
-                              className="p-1 text-red-600 hover:bg-red-200 rounded"
-                              title="Delete"
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </button>
-                          </td>
-                        </tr>
-                      ))}
-                      {!loading && filteredUsers.length === 0 && (
-                        <tr>
-                          <td
-                            colSpan={5}
-                            className="py-6 px-4 text-center text-gray-500"
+        {loading ? (
+          <div className="py-12 text-center text-sm text-slate-500">
+            Loading users...
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="min-w-full text-sm">
+              <thead>
+                <tr className="bg-slate-50/80 border-y border-slate-100 text-slate-500 text-left text-xs font-semibold uppercase tracking-wider">
+                  <th className="py-3.5 px-6">Member</th>
+                  <th className="py-3.5 px-4">Email</th>
+                  <th className="py-3.5 px-4">Role</th>
+                  <th className="py-3.5 px-4">Status</th>
+                  <th className="py-3.5 px-6 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {filteredUsers.map((u, idx) => {
+                  const initials = (u.name || u.email || "U")
+                    .slice(0, 2)
+                    .toUpperCase();
+                  const isAdmin = u.role === "admin";
+                  return (
+                    <tr
+                      key={u.id || u.email || idx}
+                      className="hover:bg-slate-50/80 transition-colors"
+                    >
+                      <td className="py-3.5 px-6">
+                        <div className="flex items-center gap-3">
+                          <div
+                            className={`h-8 w-8 rounded-full flex items-center justify-center text-xs font-bold ${
+                              isAdmin
+                                ? "bg-indigo-100 text-indigo-700"
+                                : "bg-slate-100 text-slate-700"
+                            }`}
                           >
-                            No users found
-                          </td>
-                        </tr>
-                      )}
-                    </tbody>
-                  </table>
+                            {initials}
+                          </div>
+                          <span className="font-semibold text-slate-900">
+                            {u.name || "Unnamed User"}
+                          </span>
+                        </div>
+                      </td>
+                      <td className="py-3.5 px-4 text-slate-600">
+                        {u.email || "—"}
+                      </td>
+                      <td className="py-3.5 px-4">
+                        <span
+                          className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold capitalize ${
+                            isAdmin
+                              ? "bg-indigo-50 text-indigo-700 ring-1 ring-inset ring-indigo-200"
+                              : "bg-slate-100 text-slate-700 ring-1 ring-inset ring-slate-200"
+                          }`}
+                        >
+                          {isAdmin && <ShieldCheck className="h-3 w-3" />}
+                          {u.role || "user"}
+                        </span>
+                      </td>
+                      <td className="py-3.5 px-4">
+                        <span
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold capitalize ${
+                            u.status === "active"
+                              ? "bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-200"
+                              : "bg-slate-100 text-slate-600"
+                          }`}
+                        >
+                          <span
+                            className={`h-1.5 w-1.5 rounded-full ${
+                              u.status === "active"
+                                ? "bg-emerald-500"
+                                : "bg-slate-400"
+                            }`}
+                          />
+                          {u.status}
+                        </span>
+                      </td>
+                      <td className="py-3.5 px-6">
+                        <div className="flex items-center justify-end gap-1.5">
+                          <button
+                            onClick={() => setEditingUser(u)}
+                            className="p-1.5 text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors cursor-pointer"
+                            title="Edit"
+                          >
+                            <Edit className="h-4 w-4" />
+                          </button>
+                          <button
+                            onClick={() => onDelete(u.id)}
+                            className="p-1.5 text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
+                            title="Delete"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+                {!loading && filteredUsers.length === 0 && (
+                  <tr>
+                    <td
+                      colSpan={5}
+                      className="py-12 px-4 text-center text-sm text-slate-500"
+                    >
+                      No users found
+                    </td>
+                  </tr>
                 )}
-              </div>
-            )}
+              </tbody>
+            </table>
           </div>
-
-          <AddUserForm
-            open={showAddUser}
-            onClose={() => setShowAddUser(false)}
-            onCreated={loadUsers}
-          />
-          <EditUserForm
-            open={!!editingUser}
-            user={editingUser}
-            onClose={() => setEditingUser(null)}
-            onUpdated={() => {
-              setEditingUser(null);
-              loadUsers();
-            }}
-          />
-        </main>
+        )}
       </div>
-    </div>
+
+      <AddUserForm
+        open={showAddUser}
+        onClose={() => setShowAddUser(false)}
+        onCreated={loadUsers}
+      />
+      <EditUserForm
+        open={!!editingUser}
+        user={editingUser}
+        onClose={() => setEditingUser(null)}
+        onUpdated={() => {
+          setEditingUser(null);
+          loadUsers();
+        }}
+      />
+    </AppShell>
   );
 }

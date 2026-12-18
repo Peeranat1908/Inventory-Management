@@ -50,25 +50,29 @@ export default function FormDialog({
         ref={dialogRef}
         aria-labelledby={titleId}
         onClose={onClose}
-        className={`rounded-lg w-full ${maxWidthClass} p-0 bg-transparent shadow-none`}
+        className={`rounded-2xl w-[calc(100%-2rem)] ${maxWidthClass} p-0 bg-transparent shadow-none overflow-visible`}
       >
-        <div className="bg-white rounded-lg shadow-xl w-full relative">
-          <button
-            className="absolute top-2 right-2 text-gray-400 hover:text-gray-600 z-10"
-            onClick={() => {
-              dialogRef.current?.close();
-              onClose();
-            }}
-            aria-label="Close dialog"
-          >
-            <X className="w-6 h-6" />
-          </button>
-          <div className="p-6">
-            <h2 id={titleId} className="text-xl font-bold mb-4 text-gray-900">
+        <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xl shadow-slate-900/20 w-full overflow-hidden">
+          <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
+            <h2
+              id={titleId}
+              className="text-base font-semibold text-slate-900 tracking-tight"
+            >
               {title}
             </h2>
-            {children}
+            <button
+              type="button"
+              className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
+              onClick={() => {
+                dialogRef.current?.close();
+                onClose();
+              }}
+              aria-label="Close dialog"
+            >
+              <X className="w-4 h-4" />
+            </button>
           </div>
+          <div className="p-6 max-h-[80vh] overflow-y-auto">{children}</div>
         </div>
       </dialog>
       <style>{`
@@ -80,7 +84,8 @@ export default function FormDialog({
           margin: 0;
         }
         dialog::backdrop {
-          background: rgba(0, 0, 0, 0.5);
+          background: rgba(15, 23, 42, 0.55);
+          backdrop-filter: blur(4px);
         }
       `}</style>
     </>

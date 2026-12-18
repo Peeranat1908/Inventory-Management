@@ -1,9 +1,9 @@
 import { OrderStatus } from "./order";
 
 export const statusStyles: Record<OrderStatus, string> = {
-  pending: "bg-gray-100 text-gray-700",
-  paid: "bg-yellow-100 text-yellow-700",
-  shipped: "bg-blue-100 text-blue-700",
-  completed: "bg-green-100 text-green-700",
-  canceled: "bg-red-100 text-red-700",
+  pending: "bg-slate-100 text-slate-700 ring-1 ring-inset ring-slate-200",
+  paid: "bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-200",
+  shipped: "bg-sky-50 text-sky-700 ring-1 ring-inset ring-sky-200",
+  completed: "bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-200",
+  canceled: "bg-rose-50 text-rose-700 ring-1 ring-inset ring-rose-200",
 };

@@ -1,16 +1,16 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Sidebar from "@/components/sidebar";
-import { Menu, X, Clock, History } from "lucide-react";
+import { Clock, History, ArrowRight } from "lucide-react";
+import AppShell from "@/components/app-shell";
 import {
   getProductHistory,
   type HistoryEvent,
 } from "@/api/product-history/history";
-import WelcomeUser from "@/components/welcome";
+
 export default function ProductHistoryPage() {
-  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [events, setEvents] = useState<HistoryEvent[]>([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const token = localStorage.getItem("token");
@@ -23,159 +23,132 @@ export default function ProductHistoryPage() {
 
   async function loadHistory() {
     try {
+      setLoading(true);
       const data = await getProductHistory();
       setEvents(data);
     } catch (e) {
       console.error("Failed to load history", e);
       setEvents([]);
+    } finally {
+      setLoading(false);
     }
   }
 
-  const handleLogout = () => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
-    localStorage.removeItem("username");
-    window.location.href = "/";
-  };
-
   return (
-    <div className="h-screen flex overflow-hidden bg-gray-100">
-      {/* Mobile Sidebar */}
-      {sidebarOpen && (
-        <div className="fixed inset-0 flex z-40 md:hidden">
-          <button
-            type="button"
-            aria-label="Close sidebar overlay"
-            className="fixed inset-0 bg-gray-600 bg-opacity-75"
-            onClick={() => setSidebarOpen(false)}
-          />
-          <div className="relative flex-1 flex flex-col max-w-xs w-full bg-white">
-            <div className="absolute top-0 right-0 -mr-12 pt-2">
-              <button
-                type="button"
-                className="ml-1 flex items-center justify-center h-10 w-10 rounded-full focus:outline-none"
-                onClick={() => setSidebarOpen(false)}
-              >
-                <X className="h-6 w-6 text-white" />
-              </button>
-            </div>
-            <Sidebar currentPage="/dashboard/history" onLogout={handleLogout} />
-          </div>
-        </div>
-      )}
-
-      {/* Desktop Sidebar */}
-      <div className="hidden md:flex md:flex-shrink-0">
-        <div className="flex flex-col w-64">
-          <Sidebar currentPage="/dashboard/history" onLogout={handleLogout} />
-        </div>
-      </div>
-
-      {/* Main */}
-      <div className="flex-1 relative overflow-y-auto focus:outline-none">
-        <div className="relative z-10 flex-shrink-0 flex h-16 bg-white shadow">
-          <button
-            type="button"
-            className="px-4 border-r border-gray-200 text-gray-500 md:hidden"
-            onClick={() => setSidebarOpen(true)}
-          >
-            <Menu className="h-6 w-6" />
-          </button>
-          <div className="flex-1 px-4 flex justify-between items-center">
-            <h1 className="text-2xl font-semibold text-gray-900 flex items-center">
-              <History className="h-8 w-8 mr-3 text-indigo-600 " />
-              Product History
-            </h1>
-            <div className="ml-4 flex items-center md:ml-6 space-x-4">
-              <WelcomeUser />
-            </div>
+    <AppShell
+      title="Product History"
+      subtitle="Complete audit trail of stock additions, adjustments, and removals"
+      icon={<History className="h-5 w-5" />}
+      currentPage="/product-history"
+      ariaBusy={loading}
+    >
+      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
+        <div className="px-6 py-5 border-b border-slate-100 flex items-center justify-between">
+          <div>
+            <h2 className="text-base font-semibold text-slate-900">
+              Activity Feed
+            </h2>
+            <p className="text-xs text-slate-500 mt-0.5">
+              {events.length} recorded inventory events
+            </p>
           </div>
         </div>
 
-        <main className="p-6 bg-gray-50">
-          <div className="bg-white rounded-xl border shadow-sm">
-            <div className="p-4 border-b">
-              <h2 className="text-lg font-bold text-gray-900">Activity</h2>
-              <p className="text-sm text-gray-600">
-                Check your Products Activities Here
-              </p>
+        {loading ? (
+          <div className="p-6 space-y-4 animate-pulse">
+            {[1, 2, 3, 4].map((i) => (
+              <div key={i} className="h-16 bg-slate-100 rounded-xl" />
+            ))}
+          </div>
+        ) : events.length === 0 ? (
+          <div className="py-16 px-6 text-center">
+            <div className="h-12 w-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+              <History className="h-6 w-6" />
             </div>
-            <div className="divide-y">
-              {events.length === 0 ? (
-                <div className="p-6 text-gray-600">No history</div>
-              ) : (
-                events.map((ev) => {
-                  // Replace nested ternaries with explicit variables
-                  let dotColor: string;
-                  if (ev.delta > 0) {
-                    dotColor = "bg-green-500";
-                  } else if (ev.delta < 0) {
-                    dotColor = "bg-red-500";
-                  } else {
-                    dotColor = "bg-gray-400";
-                  }
+            <h3 className="text-sm font-semibold text-slate-900">
+              No activity recorded yet
+            </h3>
+            <p className="text-xs text-slate-500 mt-1">
+              Product creations and stock changes will appear here automatically.
+            </p>
+          </div>
+        ) : (
+          <div className="divide-y divide-slate-100">
+            {events.map((ev) => {
+              let actionLabel: string;
+              let actionBadge: string;
+              if (ev.action === "created") {
+                actionLabel = "Created";
+                actionBadge =
+                  "bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-200";
+              } else if (ev.action === "updated") {
+                actionLabel = "Updated";
+                actionBadge =
+                  "bg-sky-50 text-sky-700 ring-1 ring-inset ring-sky-200";
+              } else {
+                actionLabel = "Deleted";
+                actionBadge =
+                  "bg-rose-50 text-rose-700 ring-1 ring-inset ring-rose-200";
+              }
 
-                  let actionLabel: string;
-                  if (ev.action === "created") {
-                    actionLabel = "Created";
-                  } else if (ev.action === "updated") {
-                    actionLabel = "Updated";
-                  } else {
-                    actionLabel = "Deleted";
-                  }
+              let deltaBadge: string;
+              if (ev.delta > 0) {
+                deltaBadge = "bg-emerald-50 text-emerald-700";
+              } else if (ev.delta < 0) {
+                deltaBadge = "bg-rose-50 text-rose-700";
+              } else {
+                deltaBadge = "bg-slate-100 text-slate-600";
+              }
 
-                  let deltaTextColor: string;
-                  if (ev.delta > 0) {
-                    deltaTextColor = "text-green-600";
-                  } else if (ev.delta < 0) {
-                    deltaTextColor = "text-red-600";
-                  } else {
-                    deltaTextColor = "text-gray-700";
-                  }
+              const stableKey = `${ev.product_id}-${ev.timestamp}-${ev.action}-${ev.delta}`;
 
-                  const stableKey = `${ev.product_id}-${ev.timestamp}-${ev.action}-${ev.delta}`;
-
-                  return (
-                    <div
-                      key={stableKey}
-                      className="p-4 flex items-center justify-between"
-                    >
-                      <div className="flex items-center gap-3">
-                        <div>
-                          <div className="flex items-center gap-2 text-gray-900">
-                            <span
-                              className={`inline-block w-2 h-2 rounded-full ${dotColor}`}
-                            />
-                            <span className="font-semibold">{actionLabel}</span>
-                            <span className="font-medium"> — {ev.name}</span>
-                          </div>
-
-                          {/* Second line: product id */}
-                          <div className="font-thin text-gray-600 break-all text-sm">
-                            Product ID: {ev.product_id}
-                          </div>
-                          <div className="text-gray-600 text-sm flex items-center gap-3">
-                            <span className="flex items-center gap-1">
-                              <Clock className="w-4 h-4" />
-                              {new Date(ev.timestamp).toLocaleString()}
-                            </span>
-                            <span className={`font-bold ${deltaTextColor}`}>
-                              {ev.delta > 0 ? `+${ev.delta}` : ev.delta}
-                            </span>
-                            <span className="text-gray-600">
-                              ({ev.quantity_before} → {ev.quantity_after})
-                            </span>
-                          </div>
-                        </div>
-                      </div>
+              return (
+                <div
+                  key={stableKey}
+                  className="px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 hover:bg-slate-50/70 transition-colors"
+                >
+                  <div className="space-y-1 min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span
+                        className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold ${actionBadge}`}
+                      >
+                        {actionLabel}
+                      </span>
+                      <span className="text-sm font-semibold text-slate-900 truncate">
+                        {ev.name}
+                      </span>
                     </div>
-                  );
-                })
-              )}
-            </div>
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
+                      <span className="font-mono-num">
+                        ID: {ev.product_id.slice(0, 8)}...
+                      </span>
+                      <span className="inline-flex items-center gap-1">
+                        <Clock className="w-3.5 h-3.5 text-slate-400" />
+                        {new Date(ev.timestamp).toLocaleString()}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-3 flex-shrink-0">
+                    <div className="inline-flex items-center gap-1.5 text-xs text-slate-600 bg-slate-100 px-2.5 py-1 rounded-lg font-mono-num">
+                      <span>{ev.quantity_before}</span>
+                      <ArrowRight className="h-3 w-3 text-slate-400" />
+                      <span className="font-semibold text-slate-900">
+                        {ev.quantity_after}
+                      </span>
+                    </div>
+                    <span
+                      className={`inline-flex items-center justify-center min-w-[3.25rem] px-2.5 py-1 rounded-lg text-xs font-bold font-mono-num ${deltaBadge}`}
+                    >
+                      {ev.delta > 0 ? `+${ev.delta}` : ev.delta}
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
           </div>
-        </main>
+        )}
       </div>
-    </div>
+    </AppShell>
   );
 }
