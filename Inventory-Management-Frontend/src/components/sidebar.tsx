@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import {
   LogOut,
@@ -9,7 +10,6 @@ import {
   Users,
   History,
   Truck,
-  Boxes,
 } from "lucide-react";
 import { useEffect, useState, useLayoutEffect, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
@@ -24,14 +24,14 @@ type SidebarProps = Readonly<{
 let roleCache: string | null = null;
 
 const navigation = [
-  { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
+  { name: "Overview", href: "/dashboard", icon: LayoutDashboard },
   { name: "Inventory", href: "/products", icon: Package },
   { name: "Orders", href: "/orders", icon: ShoppingCart },
   { name: "Suppliers", href: "/supplier", icon: Truck },
-  { name: "History", href: "/product-history", icon: History },
+  { name: "Activity", href: "/product-history", icon: History },
 ];
 
-const adminOnlyNavigation = [{ name: "Users", href: "/user", icon: Users }];
+const adminOnlyNavigation = [{ name: "Team", href: "/user", icon: Users }];
 
 export default function Sidebar({ onLogout, onNavigate }: SidebarProps) {
   const pathname = usePathname();
@@ -95,29 +95,30 @@ export default function Sidebar({ onLogout, onNavigate }: SidebarProps) {
   }, []);
 
   return (
-    <div className="flex flex-col h-full bg-slate-950 text-slate-300 border-r border-slate-800/80 select-none">
-      {/* Brand Header */}
-      <div className="flex items-center gap-3 h-16 px-5 border-b border-slate-800/80">
-        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-sky-500 text-white shadow-md shadow-indigo-500/20">
-          <Boxes className="h-5 w-5" />
-        </div>
-        <div className="flex flex-col">
-          <span className="text-base font-bold tracking-tight text-white leading-none">
-            WareLink
-          </span>
-          <span className="text-[11px] font-medium text-slate-400 mt-0.5">
-            Inventory Cloud
-          </span>
-        </div>
-      </div>
+    <div className="flex flex-col h-full bg-white text-zinc-700 border-r border-zinc-200 select-none">
+      {/* Brand Logo */}
+      <Link
+        href="/dashboard"
+        onClick={onNavigate}
+        className="flex items-center h-14 px-4 border-b border-zinc-200/80"
+      >
+        <Image
+          src="/img/Logo_remove.png"
+          alt="WareLink"
+          width={140}
+          height={36}
+          className="h-7 w-auto object-contain"
+          priority
+        />
+      </Link>
 
-      {/* Main Navigation */}
-      <div className="flex-1 overflow-y-auto px-3 py-5 space-y-6">
+      {/* Navigation */}
+      <div className="flex-1 overflow-y-auto px-2.5 py-4 space-y-5">
         <div>
-          <p className="px-3 mb-2 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
-            Workspace
+          <p className="px-2.5 mb-1.5 text-[11px] font-medium uppercase tracking-wider text-zinc-400">
+            Operations
           </p>
-          <nav className="space-y-1">
+          <nav className="space-y-0.5">
             {navigation.map((item) => {
               const Icon = item.icon;
               const active = isActive(item.href);
@@ -126,17 +127,15 @@ export default function Sidebar({ onLogout, onNavigate }: SidebarProps) {
                   key={item.name}
                   href={item.href}
                   onClick={onNavigate}
-                  className={`sidebar-item group flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-xl ${
+                  className={`flex items-center gap-2.5 px-2.5 py-2 text-[13px] rounded-md transition-colors ${
                     active
-                      ? "bg-indigo-600 text-white shadow-sm shadow-indigo-600/30"
-                      : "text-slate-400 hover:text-white hover:bg-slate-900"
+                      ? "bg-[#eef5fa] text-[#235a85] font-semibold"
+                      : "text-zinc-600 hover:text-zinc-950 hover:bg-zinc-100"
                   }`}
                 >
                   <Icon
-                    className={`h-[18px] w-[18px] transition-colors ${
-                      active
-                        ? "text-white"
-                        : "text-slate-500 group-hover:text-slate-300"
+                    className={`h-4 w-4 ${
+                      active ? "text-[#337bb3]" : "text-zinc-400"
                     }`}
                   />
                   <span>{item.name}</span>
@@ -146,16 +145,15 @@ export default function Sidebar({ onLogout, onNavigate }: SidebarProps) {
           </nav>
         </div>
 
-        {/* Admin Section */}
         {(() => {
           let adminSection: ReactNode = null;
           if (userRole === "admin") {
             adminSection = (
               <div>
-                <p className="px-3 mb-2 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
-                  Administration
+                <p className="px-2.5 mb-1.5 text-[11px] font-medium uppercase tracking-wider text-zinc-400">
+                  Settings
                 </p>
-                <nav className="space-y-1">
+                <nav className="space-y-0.5">
                   {adminOnlyNavigation.map((item) => {
                     const Icon = item.icon;
                     const active = isActive(item.href);
@@ -164,17 +162,15 @@ export default function Sidebar({ onLogout, onNavigate }: SidebarProps) {
                         key={item.name}
                         href={item.href}
                         onClick={onNavigate}
-                        className={`sidebar-item group flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-xl ${
+                        className={`flex items-center gap-2.5 px-2.5 py-2 text-[13px] rounded-md transition-colors ${
                           active
-                            ? "bg-indigo-600 text-white shadow-sm shadow-indigo-600/30"
-                            : "text-slate-400 hover:text-white hover:bg-slate-900"
+                            ? "bg-[#eef5fa] text-[#235a85] font-semibold"
+                            : "text-zinc-600 hover:text-zinc-950 hover:bg-zinc-100"
                         }`}
                       >
                         <Icon
-                          className={`h-[18px] w-[18px] transition-colors ${
-                            active
-                              ? "text-white"
-                              : "text-slate-500 group-hover:text-slate-300"
+                          className={`h-4 w-4 ${
+                            active ? "text-[#337bb3]" : "text-zinc-400"
                           }`}
                         />
                         <span>{item.name}</span>
@@ -185,22 +181,20 @@ export default function Sidebar({ onLogout, onNavigate }: SidebarProps) {
               </div>
             );
           } else if (userRole === null) {
-            adminSection = (
-              <div className="h-9 rounded-xl bg-transparent" aria-hidden />
-            );
+            adminSection = <div className="h-8" aria-hidden />;
           }
           return adminSection;
         })()}
       </div>
 
-      {/* Footer / Logout */}
-      <div className="flex-shrink-0 p-3 border-t border-slate-800/80">
+      {/* Sign out */}
+      <div className="flex-shrink-0 p-2.5 border-t border-zinc-200/80">
         <button
           onClick={onLogout}
-          className="sidebar-item group flex items-center gap-3 px-3 py-2.5 text-sm font-medium text-slate-400 rounded-xl hover:bg-rose-500/10 hover:text-rose-400 w-full cursor-pointer"
+          className="flex items-center gap-2.5 px-2.5 py-2 text-[13px] text-zinc-600 hover:text-red-600 hover:bg-red-50 rounded-md w-full transition-colors cursor-pointer"
         >
-          <LogOut className="h-[18px] w-[18px] text-slate-500 group-hover:text-rose-400 transition-colors" />
-          <span>Sign Out</span>
+          <LogOut className="h-4 w-4 text-zinc-400" />
+          <span>Log out</span>
         </button>
       </div>
     </div>

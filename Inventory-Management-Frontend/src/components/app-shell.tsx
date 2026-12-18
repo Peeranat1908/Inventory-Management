@@ -18,7 +18,6 @@ type AppShellProps = Readonly<{
 export default function AppShell({
   title,
   subtitle,
-  icon,
   currentPage,
   actions,
   children,
@@ -35,25 +34,25 @@ export default function AppShell({
   };
 
   return (
-    <div className="h-screen flex overflow-hidden bg-slate-50">
-      {/* Mobile Sidebar Drawer */}
+    <div className="h-screen flex overflow-hidden bg-[#fafafa]">
+      {/* Mobile Sidebar */}
       {sidebarOpen && (
         <div className="fixed inset-0 flex z-50 md:hidden">
           <button
             type="button"
             aria-label="Close sidebar overlay"
-            className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs"
+            className="fixed inset-0 bg-black/30"
             onClick={() => setSidebarOpen(false)}
           />
-          <div className="relative flex-1 flex flex-col max-w-64 w-full">
-            <div className="absolute top-3 right-0 -mr-12">
+          <div className="relative flex-1 flex flex-col max-w-60 w-full">
+            <div className="absolute top-2.5 right-0 -mr-11">
               <button
                 type="button"
                 aria-label="Close navigation"
-                className="flex items-center justify-center h-9 w-9 rounded-full bg-slate-900/80 text-white hover:bg-slate-800 transition-colors"
+                className="flex items-center justify-center h-8 w-8 rounded-md bg-white text-zinc-700 border border-zinc-200 shadow-xs"
                 onClick={() => setSidebarOpen(false)}
               >
-                <X className="h-5 w-5" />
+                <X className="h-4 w-4" />
               </button>
             </div>
             <Sidebar
@@ -67,41 +66,34 @@ export default function AppShell({
 
       {/* Desktop Sidebar */}
       <aside className="hidden md:flex md:flex-shrink-0">
-        <div className="flex flex-col w-64">
+        <div className="flex flex-col w-56">
           <Sidebar currentPage={currentPage} onLogout={handleLogout} />
         </div>
       </aside>
 
       {/* Main Column */}
       <div className="flex flex-col w-0 flex-1 overflow-hidden">
-        {/* Sticky Glass Header */}
-        <header className="relative z-10 flex-shrink-0 flex h-16 bg-white/85 backdrop-blur-md border-b border-slate-200/80">
+        {/* Top Bar */}
+        <header className="relative z-10 flex-shrink-0 flex h-14 bg-white border-b border-zinc-200">
           <button
             type="button"
             aria-label="Open navigation"
-            className="px-4 border-r border-slate-200/80 text-slate-500 hover:text-slate-900 hover:bg-slate-50 md:hidden transition-colors"
+            className="px-3.5 border-r border-zinc-200 text-zinc-500 hover:text-zinc-900 md:hidden"
             onClick={() => setSidebarOpen(true)}
           >
             <Menu className="h-5 w-5" />
           </button>
 
           <div className="flex-1 px-4 sm:px-6 flex justify-between items-center gap-4">
-            <div className="flex items-center gap-3 min-w-0">
-              {icon && (
-                <div className="hidden sm:flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 border border-indigo-100 flex-shrink-0">
-                  {icon}
-                </div>
+            <div className="flex items-baseline gap-2.5 min-w-0">
+              <h1 className="text-sm font-semibold text-zinc-950 truncate">
+                {title}
+              </h1>
+              {subtitle && (
+                <span className="text-xs text-zinc-400 truncate hidden lg:inline">
+                  / {subtitle}
+                </span>
               )}
-              <div className="min-w-0">
-                <h1 className="text-base sm:text-lg font-semibold text-slate-900 truncate">
-                  {title}
-                </h1>
-                {subtitle && (
-                  <p className="text-xs text-slate-500 truncate hidden sm:block">
-                    {subtitle}
-                  </p>
-                )}
-              </div>
             </div>
 
             <div className="flex items-center gap-3 flex-shrink-0">
@@ -116,7 +108,7 @@ export default function AppShell({
           className="flex-1 relative overflow-y-auto focus:outline-none"
           aria-busy={ariaBusy}
         >
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
             {children}
           </div>
         </main>

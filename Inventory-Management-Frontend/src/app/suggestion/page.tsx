@@ -1,54 +1,48 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
-  Boxes,
   LayoutDashboard,
   Package,
   ShoppingCart,
   Truck,
   History,
-  ArrowRight,
-  Sparkles,
+  ChevronRight,
 } from "lucide-react";
 
 const modules = [
   {
-    title: "Dashboard",
-    description: "Real-time KPIs, low-stock alerts, and supplier insights",
+    title: "Overview",
+    description: "Stock metrics, low-stock alerts, and supplier breakdown",
     href: "/dashboard",
     icon: LayoutDashboard,
-    color: "bg-indigo-50 text-indigo-600 border-indigo-100",
   },
   {
     title: "Inventory",
-    description: "Manage products, stock quantities, categories, and CSV exports",
+    description: "Product catalog, unit quantities, categories, and CSV export",
     href: "/products",
     icon: Package,
-    color: "bg-sky-50 text-sky-600 border-sky-100",
   },
   {
     title: "Orders",
-    description: "Track purchase & customer orders, statuses, and total values",
+    description: "Purchase and fulfillment orders with status tracking",
     href: "/orders",
     icon: ShoppingCart,
-    color: "bg-emerald-50 text-emerald-600 border-emerald-100",
   },
   {
     title: "Suppliers",
-    description: "Maintain vendor contacts, addresses, and linked product catalogs",
+    description: "Vendor directory and contact records",
     href: "/supplier",
     icon: Truck,
-    color: "bg-amber-50 text-amber-600 border-amber-100",
   },
   {
-    title: "Activity History",
-    description: "Audit every stock adjustment, creation, and removal event",
+    title: "Activity",
+    description: "Audit log of stock additions, edits, and removals",
     href: "/product-history",
     icon: History,
-    color: "bg-purple-50 text-purple-600 border-purple-100",
   },
 ];
 
@@ -64,68 +58,57 @@ export default function SuggestionPage() {
   }, [router]);
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-4xl mx-auto w-full">
-        {/* Header */}
-        <div className="text-center mb-10">
-          <div className="inline-flex items-center justify-center h-14 w-14 rounded-2xl bg-gradient-to-br from-indigo-500 to-sky-500 text-white shadow-lg shadow-indigo-500/20 mb-4">
-            <Boxes className="h-7 w-7" />
-          </div>
-          <div className="flex justify-center mb-3">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 border border-indigo-100 px-3 py-1 text-xs font-medium text-indigo-700">
-              <Sparkles className="h-3.5 w-3.5" />
-              Welcome to WareLink
-            </span>
-          </div>
-          <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-slate-900">
-            Choose where to start
+    <div className="min-h-screen bg-[#fafafa] flex flex-col justify-center py-12 px-4">
+      <div className="max-w-lg mx-auto w-full">
+        <div className="mb-6">
+          <Image
+            src="/img/Logo_remove.png"
+            alt="WareLink"
+            width={160}
+            height={42}
+            className="h-8 w-auto object-contain mb-4"
+            priority
+          />
+          <h1 className="text-xl font-semibold text-zinc-950 tracking-tight">
+            Workspace Modules
           </h1>
-          <p className="mt-2 text-sm sm:text-base text-slate-500 max-w-xl mx-auto">
-            Streamline your warehouse operations with real-time stock tracking,
-            automated low-stock visibility, and order management.
+          <p className="text-sm text-zinc-500 mt-1">
+            Select a section below to open your inventory workspace.
           </p>
         </div>
 
-        {/* Module Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
+        <div className="bg-white rounded-lg border border-zinc-200 divide-y divide-zinc-100 overflow-hidden">
           {modules.map((mod) => {
             const Icon = mod.icon;
             return (
               <Link
                 key={mod.title}
                 href={mod.href}
-                className="group bg-white rounded-2xl border border-slate-200/80 p-5 shadow-2xs hover:shadow-md hover:border-indigo-200 transition-all flex flex-col justify-between"
+                className="group flex items-center justify-between px-4 py-3.5 hover:bg-zinc-50 transition-colors"
               >
-                <div>
-                  <div
-                    className={`h-11 w-11 rounded-xl border flex items-center justify-center mb-4 ${mod.color}`}
-                  >
-                    <Icon className="h-5 w-5" />
+                <div className="flex items-center gap-3 min-w-0">
+                  <Icon className="h-4 w-4 text-zinc-400 group-hover:text-[#337bb3] flex-shrink-0 transition-colors" />
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium text-zinc-900 group-hover:text-[#337bb3] transition-colors">
+                      {mod.title}
+                    </p>
+                    <p className="text-xs text-zinc-500 truncate">
+                      {mod.description}
+                    </p>
                   </div>
-                  <h2 className="text-base font-semibold text-slate-900 group-hover:text-indigo-600 transition-colors">
-                    {mod.title}
-                  </h2>
-                  <p className="text-xs text-slate-500 mt-1 leading-relaxed">
-                    {mod.description}
-                  </p>
                 </div>
-                <div className="mt-4 flex items-center text-xs font-semibold text-indigo-600">
-                  Open module
-                  <ArrowRight className="h-3.5 w-3.5 ml-1 group-hover:translate-x-1 transition-transform" />
-                </div>
+                <ChevronRight className="h-4 w-4 text-zinc-300 group-hover:text-zinc-500 flex-shrink-0" />
               </Link>
             );
           })}
         </div>
 
-        {/* Primary CTA */}
-        <div className="flex justify-center">
+        <div className="mt-5 flex justify-end">
           <button
             onClick={() => router.push("/dashboard")}
-            className="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold px-6 py-3 rounded-xl shadow-sm shadow-indigo-600/20 transition cursor-pointer"
+            className="bg-[#337bb3] hover:bg-[#296594] text-white text-sm font-medium px-4 py-2 rounded-md transition-colors cursor-pointer"
           >
-            Go to Dashboard
-            <ArrowRight className="h-4 w-4" />
+            Open Dashboard
           </button>
         </div>
       </div>

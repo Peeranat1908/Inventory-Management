@@ -50,19 +50,19 @@ export default function FormDialog({
         ref={dialogRef}
         aria-labelledby={titleId}
         onClose={onClose}
-        className={`rounded-2xl w-[calc(100%-2rem)] ${maxWidthClass} p-0 bg-transparent shadow-none overflow-visible`}
+        className={`rounded-lg w-[calc(100%-2rem)] ${maxWidthClass} p-0 bg-transparent shadow-none overflow-visible`}
       >
-        <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xl shadow-slate-900/20 w-full overflow-hidden">
-          <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
+        <div className="bg-white rounded-lg border border-zinc-200 shadow-lg w-full overflow-hidden">
+          <div className="flex items-center justify-between px-5 py-3.5 border-b border-zinc-200">
             <h2
               id={titleId}
-              className="text-base font-semibold text-slate-900 tracking-tight"
+              className="text-sm font-semibold text-zinc-950 tracking-tight"
             >
               {title}
             </h2>
             <button
               type="button"
-              className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
+              className="p-1 text-zinc-400 hover:text-zinc-700 hover:bg-zinc-100 rounded transition-colors cursor-pointer"
               onClick={() => {
                 dialogRef.current?.close();
                 onClose();
@@ -72,7 +72,7 @@ export default function FormDialog({
               <X className="w-4 h-4" />
             </button>
           </div>
-          <div className="p-6 max-h-[80vh] overflow-y-auto">{children}</div>
+          <div className="p-5 max-h-[80vh] overflow-y-auto">{children}</div>
         </div>
       </dialog>
       <style>{`
@@ -84,8 +84,7 @@ export default function FormDialog({
           margin: 0;
         }
         dialog::backdrop {
-          background: rgba(15, 23, 42, 0.55);
-          backdrop-filter: blur(4px);
+          background: rgba(9, 9, 11, 0.4);
         }
       `}</style>
     </>

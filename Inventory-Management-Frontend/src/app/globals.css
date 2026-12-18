@@ -1,8 +1,12 @@
 @import "tailwindcss";
 
 :root {
-  --background: #f8fafc;
-  --foreground: #0f172a;
+  --background: #fafafa;
+  --foreground: #09090b;
+  --brand: #337bb3;
+  --brand-hover: #296594;
+  --brand-soft: #eef5fa;
+  --brand-border: #c5ddf0;
 }
 
 html {
@@ -22,17 +26,6 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-.sidebar-item {
-  transition: transform 0.18s cubic-bezier(0.24, 0.8, 0.42, 1),
-    background-color 0.18s ease,
-    color 0.18s ease;
-}
-
-.sidebar-item:hover {
-  transform: translateX(2px);
-}
-
-/* Custom subtle scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -43,10 +36,10 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: #d4d4d8;
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: #a1a1aa;
 }

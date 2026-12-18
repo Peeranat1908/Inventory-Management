@@ -54,7 +54,7 @@ export default function OrderExportButton({
   orders,
   productNameById,
   filename = `orders_${new Date().toISOString().slice(0, 10)}.csv`,
-  className = "inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium border border-slate-200 rounded-xl bg-white text-slate-700 hover:bg-slate-50 transition cursor-pointer",
+  className = "inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-zinc-200 rounded-md bg-white text-zinc-700 hover:bg-zinc-50 transition cursor-pointer",
 }: Props) {
   const onClick = React.useCallback(() => {
     const headers = [

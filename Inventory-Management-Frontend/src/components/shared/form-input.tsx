@@ -35,7 +35,7 @@ export default function FormInput({
     <div>
       <label
         htmlFor={id}
-        className="block text-xs font-semibold text-slate-700 mb-1.5"
+        className="block text-xs font-medium text-zinc-700 mb-1.5"
       >
         {label}
       </label>
@@ -44,7 +44,7 @@ export default function FormInput({
         type={type}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition"
+        className="w-full px-3 py-2 text-sm bg-white border border-zinc-300 rounded-md text-zinc-950 placeholder:text-zinc-400 focus:outline-none focus:border-[#337bb3] focus:ring-2 focus:ring-[#337bb3]/15 transition"
         placeholder={placeholder}
         required={required}
         min={min}

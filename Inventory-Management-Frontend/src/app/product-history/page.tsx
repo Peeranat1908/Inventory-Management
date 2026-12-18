@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Clock, History, ArrowRight } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import AppShell from "@/components/app-shell";
 import {
   getProductHistory,
@@ -36,68 +36,62 @@ export default function ProductHistoryPage() {
 
   return (
     <AppShell
-      title="Product History"
-      subtitle="Complete audit trail of stock additions, adjustments, and removals"
-      icon={<History className="h-5 w-5" />}
+      title="Activity"
+      subtitle="Inventory audit log"
       currentPage="/product-history"
       ariaBusy={loading}
     >
-      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
-        <div className="px-6 py-5 border-b border-slate-100 flex items-center justify-between">
-          <div>
-            <h2 className="text-base font-semibold text-slate-900">
-              Activity Feed
-            </h2>
-            <p className="text-xs text-slate-500 mt-0.5">
-              {events.length} recorded inventory events
-            </p>
-          </div>
+      <div className="bg-white rounded-lg border border-zinc-200 overflow-hidden">
+        <div className="px-5 py-3.5 border-b border-zinc-200 flex items-center justify-between">
+          <h2 className="text-sm font-semibold text-zinc-950">
+            Stock changes{" "}
+            <span className="text-zinc-400 font-normal font-mono-num ml-1">
+              ({events.length})
+            </span>
+          </h2>
         </div>
 
         {loading ? (
-          <div className="p-6 space-y-4 animate-pulse">
+          <div className="p-5 space-y-3 animate-pulse">
             {[1, 2, 3, 4].map((i) => (
-              <div key={i} className="h-16 bg-slate-100 rounded-xl" />
+              <div key={i} className="h-12 bg-zinc-100 rounded" />
             ))}
           </div>
         ) : events.length === 0 ? (
-          <div className="py-16 px-6 text-center">
-            <div className="h-12 w-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
-              <History className="h-6 w-6" />
-            </div>
-            <h3 className="text-sm font-semibold text-slate-900">
+          <div className="py-14 px-6 text-center">
+            <p className="text-sm font-medium text-zinc-900">
               No activity recorded yet
-            </h3>
-            <p className="text-xs text-slate-500 mt-1">
-              Product creations and stock changes will appear here automatically.
+            </p>
+            <p className="text-xs text-zinc-500 mt-1">
+              Stock updates will appear here automatically.
             </p>
           </div>
         ) : (
-          <div className="divide-y divide-slate-100">
+          <div className="divide-y divide-zinc-100">
             {events.map((ev) => {
               let actionLabel: string;
-              let actionBadge: string;
+              let actionStyle: string;
               if (ev.action === "created") {
                 actionLabel = "Created";
-                actionBadge =
-                  "bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-200";
+                actionStyle =
+                  "bg-emerald-50 text-emerald-700 border border-emerald-200/80";
               } else if (ev.action === "updated") {
                 actionLabel = "Updated";
-                actionBadge =
-                  "bg-sky-50 text-sky-700 ring-1 ring-inset ring-sky-200";
+                actionStyle =
+                  "bg-[#eef5fa] text-[#235a85] border border-[#c5ddf0]";
               } else {
                 actionLabel = "Deleted";
-                actionBadge =
-                  "bg-rose-50 text-rose-700 ring-1 ring-inset ring-rose-200";
+                actionStyle =
+                  "bg-red-50 text-red-700 border border-red-200/80";
               }
 
-              let deltaBadge: string;
+              let deltaColor: string;
               if (ev.delta > 0) {
-                deltaBadge = "bg-emerald-50 text-emerald-700";
+                deltaColor = "text-emerald-700";
               } else if (ev.delta < 0) {
-                deltaBadge = "bg-rose-50 text-rose-700";
+                deltaColor = "text-red-600";
               } else {
-                deltaBadge = "bg-slate-100 text-slate-600";
+                deltaColor = "text-zinc-500";
               }
 
               const stableKey = `${ev.product_id}-${ev.timestamp}-${ev.action}-${ev.delta}`;
@@ -105,40 +99,36 @@ export default function ProductHistoryPage() {
               return (
                 <div
                   key={stableKey}
-                  className="px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 hover:bg-slate-50/70 transition-colors"
+                  className="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 hover:bg-zinc-50/70 transition-colors"
                 >
-                  <div className="space-y-1 min-w-0">
+                  <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <span
-                        className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold ${actionBadge}`}
+                        className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium ${actionStyle}`}
                       >
                         {actionLabel}
                       </span>
-                      <span className="text-sm font-semibold text-slate-900 truncate">
+                      <span className="text-sm font-medium text-zinc-950 truncate">
                         {ev.name}
                       </span>
                     </div>
-                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
-                      <span className="font-mono-num">
-                        ID: {ev.product_id.slice(0, 8)}...
-                      </span>
-                      <span className="inline-flex items-center gap-1">
-                        <Clock className="w-3.5 h-3.5 text-slate-400" />
-                        {new Date(ev.timestamp).toLocaleString()}
-                      </span>
+                    <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-zinc-500 font-mono-num">
+                      <span>{ev.product_id.slice(0, 8)}</span>
+                      <span>·</span>
+                      <span>{new Date(ev.timestamp).toLocaleString()}</span>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-3 flex-shrink-0">
-                    <div className="inline-flex items-center gap-1.5 text-xs text-slate-600 bg-slate-100 px-2.5 py-1 rounded-lg font-mono-num">
-                      <span>{ev.quantity_before}</span>
-                      <ArrowRight className="h-3 w-3 text-slate-400" />
-                      <span className="font-semibold text-slate-900">
+                  <div className="flex items-center gap-3 flex-shrink-0 font-mono-num text-xs">
+                    <span className="inline-flex items-center gap-1.5 text-zinc-600">
+                      {ev.quantity_before}
+                      <ArrowRight className="h-3 w-3 text-zinc-400" />
+                      <span className="font-medium text-zinc-900">
                         {ev.quantity_after}
                       </span>
-                    </div>
+                    </span>
                     <span
-                      className={`inline-flex items-center justify-center min-w-[3.25rem] px-2.5 py-1 rounded-lg text-xs font-bold font-mono-num ${deltaBadge}`}
+                      className={`min-w-[2.75rem] text-right font-semibold ${deltaColor}`}
                     >
                       {ev.delta > 0 ? `+${ev.delta}` : ev.delta}
                     </span>
