@@ -388,8 +388,9 @@ export default function AddOrderForm({ open, onClose, onCreated }: Props) {
 
         <FormActions
           onCancel={onClose}
-          saving={saving || !isValid}
-          submitLabel={saving ? "Creating..." : "Create order"}
+          saving={saving}
+          disabled={!isValid}
+          submitLabel="Create order"
           cancelLabel="Cancel"
         />
       </form>

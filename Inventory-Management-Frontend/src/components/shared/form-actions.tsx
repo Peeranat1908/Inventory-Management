@@ -2,6 +2,7 @@ type FormActionsProps = Readonly<{
   onCancel: () => void;
   onSubmit?: () => void;
   saving?: boolean;
+  disabled?: boolean;
   submitLabel?: string;
   cancelLabel?: string;
 }>;
@@ -9,6 +10,7 @@ type FormActionsProps = Readonly<{
 export default function FormActions({
   onCancel,
   saving = false,
+  disabled = false,
   submitLabel = "Save",
   cancelLabel = "Cancel",
 }: FormActionsProps) {
@@ -23,7 +25,7 @@ export default function FormActions({
       </button>
       <button
         type="submit"
-        disabled={saving}
+        disabled={saving || disabled}
         className="px-3.5 py-1.5 text-xs font-medium bg-[#337bb3] hover:bg-[#296594] text-white rounded-md disabled:opacity-50 transition cursor-pointer"
       >
         {saving ? "Saving..." : submitLabel}
