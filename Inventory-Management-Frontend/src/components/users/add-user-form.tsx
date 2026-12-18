@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useState } from "react";
-import { X } from "lucide-react";
+import FormDialog from "@/components/shared/form-dialog";
+import FormActions from "@/components/shared/form-actions";
 import { createUser, CreateUserPayload } from "@/api/user/user";
 
 interface AddUserFormProps {
@@ -21,8 +22,6 @@ export default function AddUserForm({
   const [addRole, setAddRole] = useState<"user" | "admin">("user");
   const [addLoading, setAddLoading] = useState(false);
   const [addError, setAddError] = useState<string | null>(null);
-
-  if (!open) return null;
 
   async function onAdd(e: React.FormEvent) {
     e.preventDefault();
@@ -57,90 +56,97 @@ export default function AddUserForm({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-      <div className="bg-white rounded-lg shadow-lg p-8 w-full max-w-md relative">
-        <button
-          className="absolute top-2 right-2 text-gray-400 hover:text-gray-600"
-          onClick={onClose}
-        >
-          <X className="w-6 h-6" />
-        </button>
-        <h2 className="text-xl font-bold mb-4 text-gray-900">Add User</h2>
-        <form onSubmit={onAdd}>
-          <div className="mb-4">
-            <label htmlFor="add-user-name" className="block text-gray-700 mb-1">
-              Name
-            </label>
-            <input
-              id="add-user-name"
-              type="text"
-              className="w-full rounded px-3 py-2 text-gray-900 border"
-              placeholder="Enter name"
-              value={addName}
-              onChange={(e) => setAddName(e.target.value)}
-              required
-            />
+    <FormDialog
+      open={open}
+      onClose={onClose}
+      title="Add Team Member"
+      maxWidth="sm"
+    >
+      <form onSubmit={onAdd} className="space-y-4">
+        {addError && (
+          <div className="rounded-md bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700">
+            {addError}
           </div>
-          <div className="mb-4">
-            <label
-              htmlFor="add-user-email"
-              className="block text-gray-700 mb-1"
-            >
-              Email
-            </label>
-            <input
-              id="add-user-email"
-              type="email"
-              className="w-full rounded px-3 py-2 text-gray-900 border"
-              placeholder="Enter email"
-              value={addEmail}
-              onChange={(e) => setAddEmail(e.target.value)}
-              required
-            />
-          </div>
-          <div className="mb-4">
-            <label
-              htmlFor="add-user-password"
-              className="block text-gray-700 mb-1"
-            >
-              Password
-            </label>
-            <input
-              id="add-user-password"
-              type="password"
-              className="w-full rounded px-3 py-2 text-gray-900 border"
-              placeholder="Enter password"
-              value={addPassword}
-              onChange={(e) => setAddPassword(e.target.value)}
-              required
-            />
-          </div>
-          <div className="mb-4">
-            <label htmlFor="add-user-role" className="block text-gray-700 mb-1">
-              Role
-            </label>
-            <select
-              id="add-user-role"
-              className="w-full rounded px-3 py-2 text-gray-900 border"
-              value={addRole}
-              onChange={(e) => setAddRole(e.target.value as "user" | "admin")}
-            >
-              <option value="user">User</option>
-              <option value="admin">Admin</option>
-            </select>
-          </div>
-          {addError && (
-            <div className="mb-2 text-red-500 text-sm">{addError}</div>
-          )}
-          <button
-            type="submit"
-            className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700"
-            disabled={addLoading}
+        )}
+
+        <div>
+          <label
+            htmlFor="add-user-name"
+            className="block text-xs font-medium text-zinc-700 mb-1.5"
           >
-            {addLoading ? "Adding..." : "Add"}
-          </button>
-        </form>
-      </div>
-    </div>
+            Name
+          </label>
+          <input
+            id="add-user-name"
+            type="text"
+            className="w-full px-3 py-2 text-sm bg-white border border-zinc-300 rounded-md text-zinc-950 placeholder:text-zinc-400 focus:outline-none focus:border-[#337bb3] focus:ring-2 focus:ring-[#337bb3]/15 transition"
+            placeholder="Full name"
+            value={addName}
+            onChange={(e) => setAddName(e.target.value)}
+            required
+          />
+        </div>
+
+        <div>
+          <label
+            htmlFor="add-user-email"
+            className="block text-xs font-medium text-zinc-700 mb-1.5"
+          >
+            Email
+          </label>
+          <input
+            id="add-user-email"
+            type="email"
+            className="w-full px-3 py-2 text-sm bg-white border border-zinc-300 rounded-md text-zinc-950 placeholder:text-zinc-400 focus:outline-none focus:border-[#337bb3] focus:ring-2 focus:ring-[#337bb3]/15 transition"
+            placeholder="member@company.com"
+            value={addEmail}
+            onChange={(e) => setAddEmail(e.target.value)}
+            required
+          />
+        </div>
+
+        <div>
+          <label
+            htmlFor="add-user-password"
+            className="block text-xs font-medium text-zinc-700 mb-1.5"
+          >
+            Password
+          </label>
+          <input
+            id="add-user-password"
+            type="password"
+            className="w-full px-3 py-2 text-sm bg-white border border-zinc-300 rounded-md text-zinc-950 placeholder:text-zinc-400 focus:outline-none focus:border-[#337bb3] focus:ring-2 focus:ring-[#337bb3]/15 transition"
+            placeholder="Create password"
+            value={addPassword}
+            onChange={(e) => setAddPassword(e.target.value)}
+            required
+          />
+        </div>
+
+        <div>
+          <label
+            htmlFor="add-user-role"
+            className="block text-xs font-medium text-zinc-700 mb-1.5"
+          >
+            Role
+          </label>
+          <select
+            id="add-user-role"
+            className="w-full px-3 py-2 text-sm bg-white border border-zinc-300 rounded-md text-zinc-950 focus:outline-none focus:border-[#337bb3] focus:ring-2 focus:ring-[#337bb3]/15 transition"
+            value={addRole}
+            onChange={(e) => setAddRole(e.target.value as "user" | "admin")}
+          >
+            <option value="user">User</option>
+            <option value="admin">Admin</option>
+          </select>
+        </div>
+
+        <FormActions
+          onCancel={onClose}
+          saving={addLoading}
+          submitLabel="Add member"
+        />
+      </form>
+    </FormDialog>
   );
 }

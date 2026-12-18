@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useEffect, useId, useRef, useState } from "react";
-import { X } from "lucide-react";
+import React, { useEffect, useId, useState } from "react";
+import FormDialog from "@/components/shared/form-dialog";
+import FormActions from "@/components/shared/form-actions";
 import { updateOrder } from "@/api/order/orders";
 import type { Order, UpdateOrderPayload, OrderStatus } from "@/types/order";
 
@@ -11,6 +12,7 @@ type Props = Readonly<{
   onClose: () => void;
   onUpdated: () => void | Promise<void>;
 }>;
+
 const ORDER_STATUSES: OrderStatus[] = [
   "pending",
   "paid",
@@ -26,10 +28,8 @@ export default function EditOrderForm({
   onUpdated,
 }: Props) {
   const uid = useId();
-  const titleId = `${uid}-title`;
   const nameId = `${uid}-name`;
   const statusId = `${uid}-status`;
-  const dialogRef = useRef<HTMLDialogElement | null>(null);
 
   const [name, setName] = useState("");
   const [status, setStatus] = useState<OrderStatus>("pending");
@@ -37,24 +37,10 @@ export default function EditOrderForm({
   const [error, setError] = useState("");
 
   useEffect(() => {
-    const dlg = dialogRef.current;
-    if (!dlg) return;
-    if (open && !dlg.open) {
-      try {
-        dlg.showModal();
-      } catch {
-        // ignore if already open
-      }
-    }
-    return () => {
-      if (dlg?.open) dlg.close();
-    };
-  }, [open]);
-
-  useEffect(() => {
     if (order) {
       setName(order.name || "");
       setStatus(order.status || "pending");
+      setError("");
     }
   }, [order, open]);
 
@@ -66,15 +52,13 @@ export default function EditOrderForm({
     setError("");
 
     const payload: UpdateOrderPayload = {
-      name: name,
-      status: status,
+      name,
+      status,
     };
 
     try {
       const token = localStorage.getItem("token") || undefined;
-
       await updateOrder(order.id, payload, token);
-
       onClose();
       await onUpdated();
     } catch (err: unknown) {
@@ -88,107 +72,64 @@ export default function EditOrderForm({
 
   if (!open || !order) return null;
 
-  // 6. JSX (หน้าตา) ของ Modal
   return (
-    <dialog
-      ref={dialogRef}
-      aria-labelledby={titleId}
+    <FormDialog
+      open={open}
       onClose={onClose}
-      className="rounded-lg w-full max-w-lg p-0 bg-transparent shadow-none"
+      title={`Edit Order (${order.id.slice(0, 8)})`}
+      maxWidth="sm"
     >
-      <div className="bg-white rounded-lg shadow-xl w-full relative">
-        {/* ปุ่มปิด (X) */}
-        <button
-          className="absolute top-3 right-3 text-gray-400 hover:text-gray-600"
-          onClick={() => {
-            dialogRef.current?.close();
-            onClose();
-          }}
-          aria-label="Close"
-        >
-          <X className="w-6 h-6" />
-        </button>
+      <form onSubmit={handleSubmit} className="space-y-4">
+        {error && (
+          <div className="rounded-md bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700">
+            {error}
+          </div>
+        )}
 
-        <div className="p-6">
-          <h2 id={titleId} className="text-xl font-bold mb-6 text-gray-900">
-            Edit Order (ID: {order.id.substring(0, 8)}...)
-          </h2>
-
-          <form onSubmit={handleSubmit}>
-            <div className="space-y-4">
-              {/* ช่องแก้ Order Name (เหมือน Create) */}
-              <div>
-                <label htmlFor={nameId} className="block text-gray-700 mb-1">
-                  Order Name
-                </label>
-                <input
-                  id={nameId}
-                  type="text"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  className="w-full border rounded px-3 py-2 text-gray-900"
-                  required
-                />
-              </div>
-
-              {/* vvvv นี่คือ Dropdown ที่คุณต้องการ vvvv */}
-              <div>
-                <label htmlFor={statusId} className="block text-gray-700 mb-1">
-                  Status
-                </label>
-                <select
-                  id={statusId}
-                  value={status}
-                  onChange={(e) => setStatus(e.target.value as OrderStatus)}
-                  className="w-full border rounded px-3 py-2 text-gray-900 bg-white capitalize"
-                >
-                  {ORDER_STATUSES.map((s) => (
-                    <option key={s} value={s} className="capitalize">
-                      {s}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              {/* ^^^^ ----------------------------- ^^^^ */}
-
-              {/* (คุณสามารถเพิ่มช่องแก้ไข User Name หรืออื่นๆ ที่นี่) */}
-
-              {error && <div className="text-red-600 text-sm">{error}</div>}
-            </div>
-
-            {/* ปุ่ม Cancel และ Save */}
-            <div className="flex justify-end space-x-3 mt-6">
-              <button
-                type="button"
-                onClick={onClose}
-                className="px-4 py-2 border rounded text-gray-700 hover:bg-gray-50"
-                disabled={saving}
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 disabled:opacity-50"
-                disabled={saving}
-              >
-                {saving ? "Saving..." : "Save Changes"}
-              </button>
-            </div>
-          </form>
+        <div>
+          <label
+            htmlFor={nameId}
+            className="block text-xs font-medium text-zinc-700 mb-1.5"
+          >
+            Order name
+          </label>
+          <input
+            id={nameId}
+            type="text"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            className="w-full px-3 py-2 text-sm bg-white border border-zinc-300 rounded-md text-zinc-950 focus:outline-none focus:border-[#337bb3] focus:ring-2 focus:ring-[#337bb3]/15 transition"
+            required
+          />
         </div>
-      </div>
-      <style>{`
-        dialog {
-          position: fixed;
-          top: 50%;
-          left: 50%;
-          transform: translate(-50%, -50%);
-          margin: 0;
-        }
-        dialog::backdrop { 
-          background: rgba(0,0,0,0.5); 
-        }
-      `}</style>
-    </dialog>
+
+        <div>
+          <label
+            htmlFor={statusId}
+            className="block text-xs font-medium text-zinc-700 mb-1.5"
+          >
+            Status
+          </label>
+          <select
+            id={statusId}
+            value={status}
+            onChange={(e) => setStatus(e.target.value as OrderStatus)}
+            className="w-full px-3 py-2 text-sm bg-white border border-zinc-300 rounded-md text-zinc-950 capitalize focus:outline-none focus:border-[#337bb3] focus:ring-2 focus:ring-[#337bb3]/15 transition"
+          >
+            {ORDER_STATUSES.map((s) => (
+              <option key={s} value={s} className="capitalize">
+                {s}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <FormActions
+          onCancel={onClose}
+          saving={saving}
+          submitLabel="Save changes"
+        />
+      </form>
+    </FormDialog>
   );
 }

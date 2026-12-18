@@ -1,7 +1,9 @@
 "use client";
 
-import React, { useEffect, useMemo, useState, useId, useRef } from "react";
-import { X } from "lucide-react";
+import React, { useEffect, useMemo, useState, useId } from "react";
+import { Plus, RefreshCw, Trash2 } from "lucide-react";
+import FormDialog from "@/components/shared/form-dialog";
+import FormActions from "@/components/shared/form-actions";
 import { createOrder } from "@/api/order/orders";
 import { getProducts, updateProduct } from "@/api/product/products";
 
@@ -33,15 +35,17 @@ type Props = Readonly<{
   onCreated?: (result?: any) => void | Promise<void>;
 }>;
 
+const formatCurrency = (amount: number) =>
+  new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+  }).format(amount);
+
 export default function AddOrderForm({ open, onClose, onCreated }: Props) {
   const uid = useId();
-  const titleId = `${uid}-title`;
   const orderNameId = `${uid}-order-name`;
   const customerNameId = `${uid}-customer-name`;
   const selectorId = `${uid}-product-selector`;
-  const totalCostId = `${uid}-total-cost`;
-  const statusId = `${uid}-status`;
-  const dialogRef = useRef<HTMLDialogElement | null>(null);
 
   const [form, setForm] = useState<OrderFormData>({
     name: "",
@@ -50,7 +54,6 @@ export default function AddOrderForm({ open, onClose, onCreated }: Props) {
   });
 
   const [saving, setSaving] = useState(false);
-
   const [inventory, setInventory] = useState<ProductItem[]>([]);
   const [lines, setLines] = useState<OrderLine[]>([]);
   const [selectedProductId, setSelectedProductId] = useState<string>("");
@@ -63,21 +66,6 @@ export default function AddOrderForm({ open, onClose, onCreated }: Props) {
     const text = e.clipboardData.getData("text");
     if (!/^\d+$/.test(text)) e.preventDefault();
   };
-
-  useEffect(() => {
-    const dlg = dialogRef.current;
-    if (!dlg) return;
-    if (open && !dlg.open) {
-      try {
-        dlg.showModal();
-      } catch {
-        // ignore if already open
-      }
-    }
-    return () => {
-      if (dlg?.open) dlg.close();
-    };
-  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -113,7 +101,6 @@ export default function AddOrderForm({ open, onClose, onCreated }: Props) {
     if (!prod) return;
     const existing = lines.find((l) => l.productId === prod.id);
     if (existing) {
-      // increment by 1 if available
       if (existing.qty + 1 > existing.available) return;
       setLines((prev) =>
         prev.map((l) =>
@@ -179,8 +166,6 @@ export default function AddOrderForm({ open, onClose, onCreated }: Props) {
       };
 
       const token = localStorage.getItem("token") || undefined;
-
-      console.log("Sending order payload:", payload);
       const createdOrder = await createOrder(payload, token);
 
       const updatedProducts: any[] = [];
@@ -202,11 +187,7 @@ export default function AddOrderForm({ open, onClose, onCreated }: Props) {
 
       if (onCreated) await onCreated({ order: createdOrder, updatedProducts });
       onClose();
-      setForm({
-        name: "",
-        userName: "",
-        totalCost: "",
-      });
+      setForm({ name: "", userName: "", totalCost: "" });
       setLines([]);
       await loadProducts();
     } catch (err) {
@@ -216,227 +197,202 @@ export default function AddOrderForm({ open, onClose, onCreated }: Props) {
     }
   };
 
-  if (!open) return null;
-
   return (
-    <dialog
-      ref={dialogRef}
-      aria-labelledby={titleId}
+    <FormDialog
+      open={open}
       onClose={onClose}
-      className="rounded-lg w-full max-w-3xl p-0 bg-transparent shadow-none "
+      title="Create Order"
+      maxWidth="lg"
     >
-      <div className="bg-white rounded-lg shadow-xl w-full relative">
-        <button
-          className="absolute top-2 right-2 text-gray-400 hover:text-gray-600"
-          onClick={() => {
-            dialogRef.current?.close();
-            onClose();
-          }}
-          aria-label="Close"
-        >
-          <X className="w-6 h-6" />
-        </button>
+      <form onSubmit={handleSubmit} className="space-y-5">
+        {/* Order & Customer */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label
+              htmlFor={orderNameId}
+              className="block text-xs font-medium text-zinc-700 mb-1.5"
+            >
+              Order name
+            </label>
+            <input
+              id={orderNameId}
+              type="text"
+              placeholder="e.g. Q4 Restock #104"
+              value={form.name}
+              onChange={(e) => handleChange("name", e.target.value)}
+              className="w-full px-3 py-2 text-sm bg-white border border-zinc-300 rounded-md text-zinc-950 placeholder:text-zinc-400 focus:outline-none focus:border-[#337bb3] focus:ring-2 focus:ring-[#337bb3]/15 transition"
+              required
+            />
+          </div>
 
-        <div className="p-6">
-          <h2 id={titleId} className="text-xl font-bold mb-6 text-gray-900">
-            Create Order
-          </h2>
-
-          <form
-            onSubmit={handleSubmit}
-            className="grid grid-cols-1 md:grid-cols-2 gap-6"
-          >
-            <div>
-              <label htmlFor={orderNameId} className="block text-gray-700 mb-1">
-                Order Name
-              </label>
-              <input
-                id={orderNameId}
-                type="text"
-                placeholder="Enter order name"
-                value={form.name}
-                onChange={(e) => handleChange("name", e.target.value)}
-                className="w-full border rounded px-3 py-2 text-gray-900"
-                required
-              />
-            </div>
-
-            <div>
-              <label
-                htmlFor={customerNameId}
-                className="block text-gray-700 mb-1"
-              >
-                Customer Name
-              </label>
-              <input
-                id={customerNameId}
-                type="text"
-                placeholder="Enter Customer name"
-                value={form.userName}
-                onChange={(e) => handleChange("userName", e.target.value)}
-                className="w-full border rounded px-3 py-2 text-gray-900"
-                required
-              />
-            </div>
-
-            {/* product selector */}
-            <div className="md:col-span-2">
-              <label htmlFor={selectorId} className="block text-gray-700 mb-1">
-                Add product from inventory
-              </label>
-              <div className="flex gap-2">
-                <select
-                  id={selectorId}
-                  value={selectedProductId}
-                  onChange={(e) => setSelectedProductId(e.target.value)}
-                  className="flex-1 border rounded px-3 py-2 text-gray-900"
-                >
-                  {inventory.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name} — {p.price_per_unit.toFixed(2)} — stock: {p.unit}
-                    </option>
-                  ))}
-                </select>
-                <button
-                  type="button"
-                  onClick={addSelectedProduct}
-                  className="px-3 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
-                >
-                  Add
-                </button>
-                <button
-                  type="button"
-                  onClick={loadProducts}
-                  className="px-3 py-2 text-gray-500 hover:text-gray-700 rounded-md"
-                >
-                  Refresh
-                </button>
-              </div>
-            </div>
-
-            {/* list lines */}
-            <div className="md:col-span-2">
-              <fieldset className="border rounded p-3">
-                <legend className="text-gray-700 px-2">Order Items</legend>
-                <div className="bg-gray-50 rounded p-3 space-y-2 max-h-48 overflow-auto">
-                  {lines.length === 0 && (
-                    <div className="text-sm text-gray-500">No items added</div>
-                  )}
-                  {lines.map((l) => (
-                    <div key={l.productId} className="flex items-center gap-2">
-                      <div className="flex-1">
-                        <div className="font-medium text-gray-900">
-                          {l.name}
-                        </div>
-                        <div className="text-sm text-gray-600">
-                          Price: {l.pricePerUnit.toFixed(2)} — available:{" "}
-                          {l.available}
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <input
-                          type="number"
-                          min={1}
-                          max={l.available}
-                          step={1}
-                          inputMode="numeric"
-                          pattern="[0-9]*"
-                          value={l.qty === 0 ? "" : String(l.qty)}
-                          onKeyDown={preventNonNumericKeys}
-                          onPaste={handlePasteDigitsOnly}
-                          onChange={(e) => {
-                            if (e.currentTarget.value === "") {
-                              updateQty(l.productId, 0);
-                              return;
-                            }
-                            const n = Number(e.currentTarget.value);
-                            if (Number.isNaN(n)) return;
-                            const clamped = Math.max(
-                              1,
-                              Math.min(n, l.available)
-                            );
-                            updateQty(l.productId, clamped);
-                          }}
-                          onBlur={() => {
-                            if (l.qty < 1) updateQty(l.productId, 1);
-                          }}
-                          aria-label={`Quantity for ${l.name}`}
-                          className="w-full border rounded px-3 py-2 text-gray-600"
-                        />
-                        <div className="w-24 text-right text-gray-900">
-                          {(l.pricePerUnit * l.qty).toFixed(2)}
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => removeLine(l.productId)}
-                          className="px-2 py-1 text-sm text-red-600"
-                        >
-                          Remove
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </fieldset>
-            </div>
-
-            <div>
-              <label htmlFor={totalCostId} className="block text-gray-700 mb-1">
-                Total Cost
-              </label>
-              <input
-                id={totalCostId}
-                type="text"
-                readOnly
-                value={totalCost.toFixed(2)}
-                className="w-full border rounded px-3 py-2 text-gray-900 bg-gray-50"
-              />
-            </div>
-
-            <div>
-              <label htmlFor={statusId} className="block text-gray-700 mb-1">
-                Status
-              </label>
-              <input
-                id={statusId}
-                type="text"
-                value="pending"
-                readOnly
-                className="w-full border rounded px-3 py-2 text-gray-900 bg-gray-50"
-              />
-            </div>
-
-            <div className="md:col-span-2 flex justify-end space-x-3 mt-4">
-              <button
-                type="button"
-                onClick={onClose}
-                className="px-4 py-2 border rounded text-gray-700 hover:bg-gray-50"
-              >
-                Discard
-              </button>
-              <button
-                type="submit"
-                disabled={saving || !isValid}
-                className="px-4 py-2 bg-blue-600 text-white rounded"
-              >
-                {saving ? "Saving..." : "Apply"}
-              </button>
-            </div>
-          </form>
+          <div>
+            <label
+              htmlFor={customerNameId}
+              className="block text-xs font-medium text-zinc-700 mb-1.5"
+            >
+              Customer name
+            </label>
+            <input
+              id={customerNameId}
+              type="text"
+              placeholder="e.g. Acme Retail"
+              value={form.userName}
+              onChange={(e) => handleChange("userName", e.target.value)}
+              className="w-full px-3 py-2 text-sm bg-white border border-zinc-300 rounded-md text-zinc-950 placeholder:text-zinc-400 focus:outline-none focus:border-[#337bb3] focus:ring-2 focus:ring-[#337bb3]/15 transition"
+              required
+            />
+          </div>
         </div>
-      </div>
-      <style>{`
-        dialog {
-          position: fixed;
-          top: 50%;
-          left: 50%;
-          transform: translate(-50%, -50%);
-          margin: 0;
-        }
-        dialog::backdrop { 
-          background: rgba(0,0,0,0.5); 
-        }
-      `}</style>
-    </dialog>
+
+        {/* Product Selector */}
+        <div>
+          <label
+            htmlFor={selectorId}
+            className="block text-xs font-medium text-zinc-700 mb-1.5"
+          >
+            Add product from inventory
+          </label>
+          <div className="flex items-center gap-2">
+            <select
+              id={selectorId}
+              value={selectedProductId}
+              onChange={(e) => setSelectedProductId(e.target.value)}
+              className="flex-1 min-w-0 px-3 py-2 text-sm bg-white border border-zinc-300 rounded-md text-zinc-950 focus:outline-none focus:border-[#337bb3] focus:ring-2 focus:ring-[#337bb3]/15 transition"
+            >
+              {inventory.length === 0 ? (
+                <option value="">No products available</option>
+              ) : (
+                inventory.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name} — {formatCurrency(p.price_per_unit)} ({p.unit} in
+                    stock)
+                  </option>
+                ))
+              )}
+            </select>
+            <button
+              type="button"
+              onClick={addSelectedProduct}
+              disabled={!selectedProductId}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium bg-[#337bb3] hover:bg-[#296594] disabled:opacity-50 text-white rounded-md transition cursor-pointer flex-shrink-0"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Add item
+            </button>
+            <button
+              type="button"
+              onClick={loadProducts}
+              title="Refresh products"
+              className="p-2 text-zinc-500 hover:text-zinc-900 border border-zinc-200 hover:bg-zinc-50 rounded-md transition cursor-pointer flex-shrink-0"
+            >
+              <RefreshCw className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+
+        {/* Order Items Table */}
+        <div className="border border-zinc-200 rounded-md overflow-hidden">
+          <div className="px-3.5 py-2 bg-zinc-50 border-b border-zinc-200 flex items-center justify-between">
+            <span className="text-xs font-medium text-zinc-600">
+              Order items ({lines.length})
+            </span>
+            <span className="text-[11px] text-zinc-400">
+              Stock is deducted upon creation
+            </span>
+          </div>
+
+          <div className="max-h-52 overflow-y-auto divide-y divide-zinc-100 bg-white">
+            {lines.length === 0 ? (
+              <div className="py-8 px-4 text-center text-xs text-zinc-400">
+                No items added yet. Select a product above and click Add item.
+              </div>
+            ) : (
+              lines.map((l) => (
+                <div
+                  key={l.productId}
+                  className="px-3.5 py-2.5 flex items-center justify-between gap-3"
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-medium text-zinc-900 truncate">
+                      {l.name}
+                    </p>
+                    <p className="text-xs text-zinc-500 font-mono-num">
+                      {formatCurrency(l.pricePerUnit)} each · {l.available}{" "}
+                      available
+                    </p>
+                  </div>
+
+                  <div className="flex items-center gap-3 flex-shrink-0">
+                    <input
+                      type="number"
+                      min={1}
+                      max={l.available}
+                      step={1}
+                      inputMode="numeric"
+                      pattern="[0-9]*"
+                      value={l.qty === 0 ? "" : String(l.qty)}
+                      onKeyDown={preventNonNumericKeys}
+                      onPaste={handlePasteDigitsOnly}
+                      onChange={(e) => {
+                        if (e.currentTarget.value === "") {
+                          updateQty(l.productId, 0);
+                          return;
+                        }
+                        const n = Number(e.currentTarget.value);
+                        if (Number.isNaN(n)) return;
+                        const clamped = Math.max(
+                          1,
+                          Math.min(n, l.available)
+                        );
+                        updateQty(l.productId, clamped);
+                      }}
+                      onBlur={() => {
+                        if (l.qty < 1) updateQty(l.productId, 1);
+                      }}
+                      aria-label={`Quantity for ${l.name}`}
+                      className="w-16 px-2 py-1 text-sm text-center font-mono-num border border-zinc-300 rounded-md text-zinc-900 focus:outline-none focus:border-[#337bb3]"
+                    />
+                    <div className="w-24 text-right text-sm font-medium text-zinc-900 font-mono-num">
+                      {formatCurrency(l.pricePerUnit * l.qty)}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => removeLine(l.productId)}
+                      title="Remove item"
+                      className="p-1 text-zinc-400 hover:text-red-600 hover:bg-red-50 rounded transition cursor-pointer"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+
+        {/* Summary Strip */}
+        <div className="flex items-center justify-between px-4 py-3 rounded-md bg-zinc-50 border border-zinc-200">
+          <div className="flex items-center gap-2 text-xs text-zinc-600">
+            <span>Initial status:</span>
+            <span className="px-2 py-0.5 rounded bg-zinc-200/70 text-zinc-800 font-medium">
+              Pending
+            </span>
+          </div>
+          <div className="text-right">
+            <span className="text-xs text-zinc-500 mr-2">Total</span>
+            <span className="text-base font-semibold text-zinc-950 font-mono-num">
+              {formatCurrency(totalCost)}
+            </span>
+          </div>
+        </div>
+
+        <FormActions
+          onCancel={onClose}
+          saving={saving || !isValid}
+          submitLabel={saving ? "Creating..." : "Create order"}
+          cancelLabel="Cancel"
+        />
+      </form>
+    </FormDialog>
   );
 }

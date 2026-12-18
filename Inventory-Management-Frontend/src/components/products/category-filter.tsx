@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Plus, Trash2 } from "lucide-react";
+import FormDialog from "@/components/shared/form-dialog";
 
 export type Category = { id: string; name: string };
 
@@ -46,93 +48,99 @@ export default function CategoryFilterModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-      <div className="bg-white rounded-lg shadow-lg w-full max-w-lg">
-        <div className="px-6 py-4 border-b flex items-center justify-between">
-          <h3 className="text-lg font-semibold text-black">
-            Filter by Category
-          </h3>
-          <button onClick={onClose} className="text-gray-600 hover:text-black">
-            ✕
+    <FormDialog
+      open={open}
+      onClose={onClose}
+      title="Filter by Category"
+      maxWidth="sm"
+    >
+      <div className="space-y-4">
+        <div className="flex items-center gap-2">
+          <input
+            value={newName}
+            onChange={(e) => setNewName(e.target.value)}
+            placeholder="New category name..."
+            className="flex-1 px-3 py-2 text-sm bg-white border border-zinc-300 rounded-md text-zinc-950 placeholder:text-zinc-400 focus:outline-none focus:border-[#337bb3] focus:ring-2 focus:ring-[#337bb3]/15 transition"
+          />
+          <button
+            type="button"
+            onClick={handleAdd}
+            disabled={!newName.trim()}
+            className="inline-flex items-center gap-1 px-3 py-2 text-xs font-medium rounded-md bg-[#337bb3] hover:bg-[#296594] text-white disabled:opacity-50 transition cursor-pointer"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            Add
           </button>
         </div>
 
-        <div className="p-6 space-y-4">
-          <div className="flex items-center gap-2">
-            <input
-              value={newName}
-              onChange={(e) => setNewName(e.target.value)}
-              placeholder="New category name"
-              className="flex-1 border rounded px-3 py-2 text-gray-700 border-gray-300"
-            />
-            <button
-              onClick={handleAdd}
-              className="px-3 py-2 rounded bg-blue-600 text-white disabled:opacity-50"
-              disabled={!newName.trim()}
-            >
-              Add
-            </button>
+        <div className="border border-zinc-200 rounded-md overflow-hidden">
+          <div className="px-3.5 py-2 bg-zinc-50 border-b border-zinc-200 text-xs font-medium text-zinc-500">
+            Select a category
           </div>
+          <div className="max-h-60 overflow-y-auto divide-y divide-zinc-100">
+            <label className="flex items-center gap-2.5 px-3.5 py-2.5 cursor-pointer hover:bg-zinc-50 transition-colors">
+              <input
+                type="radio"
+                name="category"
+                className="accent-[#337bb3]"
+                checked={selectedCategoryId === ""}
+                onChange={() => onSelect("")}
+              />
+              <span className="text-sm text-zinc-900 font-medium">
+                All Categories
+              </span>
+            </label>
 
-          <div className="border rounded">
-            <div className="px-3 py-2 border-b text-sm text-gray-600 border-b-gray-300">
-              Select one category
-            </div>
-            <div className="max-h-64 overflow-auto">
-              <label className="flex items-center gap-2 px-3 py-3 cursor-pointer hover:bg-gray-50">
-                <input
-                  type="radio"
-                  name="category"
-                  checked={selectedCategoryId === ""}
-                  onChange={() => onSelect("")}
-                />
-                <span className="text-black">All Categories</span>
-              </label>
-
-              {categories.map((c) => (
-                <div
-                  key={c.id}
-                  className="flex items-center justify-between px-3 py-2 hover:bg-gray-50"
+            {categories.map((c) => (
+              <div
+                key={c.id}
+                className="flex items-center justify-between px-3.5 py-2 hover:bg-zinc-50 transition-colors"
+              >
+                <label className="flex items-center gap-2.5 cursor-pointer select-none flex-1 min-w-0">
+                  <input
+                    type="radio"
+                    name="category"
+                    className="accent-[#337bb3]"
+                    checked={selectedCategoryId === c.id}
+                    onChange={() => onSelect(c.id)}
+                  />
+                  <span className="text-sm text-zinc-800 truncate">
+                    {c.name}
+                  </span>
+                </label>
+                <button
+                  type="button"
+                  title={`Delete ${c.name}`}
+                  className="p-1 text-zinc-400 hover:text-red-600 hover:bg-red-50 rounded transition cursor-pointer"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleDeleteCategory(c.id, c.name);
+                  }}
                 >
-                  <label className="flex items-center gap-2 cursor-pointer select-none">
-                    <input
-                      type="radio"
-                      name="category"
-                      checked={selectedCategoryId === c.id}
-                      onChange={() => onSelect(c.id)}
-                    />
-                    <span className=" text-black">{c.name}</span>
-                  </label>
-                  <button
-                    className="text-black border-gray-300 text-sm px-2 py-1 rounded border bg-white hover:bg-red-500 hover:text-white"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleDeleteCategory(c.id, c.name);
-                    }}
-                  >
-                    Delete
-                  </button>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="flex justify-end gap-2">
-            <button
-              className="px-4 py-2 rounded border text-black"
-              onClick={onClose}
-            >
-              Close
-            </button>
-            <button
-              className="px-4 py-2 rounded bg-blue-600 text-white"
-              onClick={onApply}
-            >
-              Apply
-            </button>
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            ))}
           </div>
         </div>
+
+        <div className="flex justify-end gap-2 pt-3 border-t border-zinc-200">
+          <button
+            type="button"
+            className="px-3.5 py-1.5 text-xs font-medium rounded-md border border-zinc-200 text-zinc-700 hover:bg-zinc-50 transition cursor-pointer"
+            onClick={onClose}
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            className="px-3.5 py-1.5 text-xs font-medium rounded-md bg-[#337bb3] hover:bg-[#296594] text-white transition cursor-pointer"
+            onClick={onApply}
+          >
+            Apply filter
+          </button>
+        </div>
       </div>
-    </div>
+    </FormDialog>
   );
 }

@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useId, useRef } from "react";
+import FormDialog from "@/components/shared/form-dialog";
 import type { Supplier } from "@/types/supplier";
 
 function fmtDate(v?: string | null) {
-  if (!v) return "-";
+  if (!v) return "—";
   const d = new Date(v);
   return isNaN(d.getTime()) ? String(v) : d.toLocaleString();
 }
@@ -20,113 +20,75 @@ export default function SupplierDetail({
   supplier,
   onClose,
 }: SupplierDetailProps) {
-  const titleId = useId();
-  const dialogRef = useRef<HTMLDialogElement | null>(null);
-
-  useEffect(() => {
-    const dlg = dialogRef.current;
-    if (!dlg) return;
-    if (open && !dlg.open) {
-      try {
-        dlg.showModal();
-      } catch {}
-    }
-    return () => {
-      if (dlg?.open) dlg.close();
-    };
-  }, [open]);
-
   if (!open || !supplier) return null;
 
   return (
-    <dialog
-      ref={dialogRef}
-      aria-labelledby={titleId}
+    <FormDialog
+      open={open}
       onClose={onClose}
-      className="rounded-lg w-full max-w-lg p-0 bg-transparent shadow-none"
+      title="Supplier Details"
+      maxWidth="sm"
     >
-      <div className="relative bg-white rounded-lg shadow-xl w-full p-6">
-        <div className="flex items-center justify-between mb-4">
-          <h3 id={titleId} className="text-lg font-semibold text-black">
-            Supplier Details
-          </h3>
-          <button
-            className="text-gray-500 hover:text-gray-700"
-            onClick={() => {
-              dialogRef.current?.close();
-              onClose();
-            }}
-            aria-label="Close"
-          >
-            ✕
-          </button>
+      <div className="space-y-4 text-sm">
+        <div>
+          <div className="text-xs font-medium text-zinc-500">Supplier name</div>
+          <div className="text-zinc-950 font-medium mt-0.5">
+            {supplier.name}
+          </div>
         </div>
-
-        <div className="space-y-3 text-sm text-gray-700">
-          <div>
-            <div className="font-medium text-gray-500">Name</div>
-            <div className="text-gray-900">{supplier.name}</div>
+        <div>
+          <div className="text-xs font-medium text-zinc-500">Supplier ID</div>
+          <div className="text-zinc-600 text-xs font-mono-num break-all mt-0.5">
+            {supplier.id}
           </div>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <div className="font-medium text-gray-500">Supplier ID</div>
-            <div className="text-gray-900 break-all">{supplier.id}</div>
-          </div>
-          <div>
-            <div className="font-medium text-gray-500">Phone</div>
-            <div className="text-gray-900">{supplier.phone || "-"}</div>
-          </div>
-          <div>
-            <div className="font-medium text-gray-500">Email</div>
-            <div className="text-gray-900">{supplier.email || "-"}</div>
-          </div>
-          <div>
-            <div className="font-medium text-gray-500">Address</div>
-            <div className="text-gray-900 whitespace-pre-wrap">
-              {supplier.address || "-"}
+            <div className="text-xs font-medium text-zinc-500">Phone</div>
+            <div className="text-zinc-900 font-mono-num text-xs mt-0.5">
+              {supplier.phone || "—"}
             </div>
           </div>
-          {supplier.created_at && (
-            <div className="grid grid-cols-2 gap-4 pt-2">
-              <div>
-                <div className="font-medium text-gray-500">Created At</div>
-                <div className="text-gray-900">
-                  {fmtDate(supplier.created_at)}
-                </div>
-              </div>
-              <div>
-                <div className="font-medium text-gray-500">Updated At</div>
-                <div className="text-gray-900">
-                  {fmtDate(supplier.updated_at)}
-                </div>
+          <div>
+            <div className="text-xs font-medium text-zinc-500">Email</div>
+            <div className="text-[#337bb3] text-sm mt-0.5">
+              {supplier.email || "—"}
+            </div>
+          </div>
+        </div>
+        <div>
+          <div className="text-xs font-medium text-zinc-500">Address</div>
+          <div className="text-zinc-800 whitespace-pre-wrap mt-0.5">
+            {supplier.address || "—"}
+          </div>
+        </div>
+        {supplier.created_at && (
+          <div className="grid grid-cols-2 gap-4 pt-3 border-t border-zinc-100 text-xs">
+            <div>
+              <div className="text-zinc-500">Created</div>
+              <div className="text-zinc-700 font-mono-num mt-0.5">
+                {fmtDate(supplier.created_at)}
               </div>
             </div>
-          )}
-        </div>
+            <div>
+              <div className="text-zinc-500">Updated</div>
+              <div className="text-zinc-700 font-mono-num mt-0.5">
+                {fmtDate(supplier.updated_at)}
+              </div>
+            </div>
+          </div>
+        )}
 
-        <div className="mt-6 flex justify-end">
+        <div className="flex justify-end pt-4 border-t border-zinc-200">
           <button
-            onClick={() => {
-              dialogRef.current?.close();
-              onClose();
-            }}
-            className="px-4 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50"
+            type="button"
+            onClick={onClose}
+            className="px-3.5 py-1.5 text-xs font-medium border border-zinc-200 rounded-md text-zinc-700 hover:bg-zinc-50 transition cursor-pointer"
           >
             Close
           </button>
         </div>
       </div>
-      <style>{`
-       dialog {
-          position: fixed;
-          top: 50%;
-          left: 50%;
-          transform: translate(-50%, -50%);
-          margin: 0;
-        }
-        dialog::backdrop { 
-          background: rgba(0,0,0,0.5); 
-        }
-      `}</style>
-    </dialog>
+    </FormDialog>
   );
 }

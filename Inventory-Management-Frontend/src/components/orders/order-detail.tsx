@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useMemo, useEffect, useId, useRef } from "react";
-import { X } from "lucide-react";
+import { useState, useMemo, useEffect } from "react";
+import FormDialog from "@/components/shared/form-dialog";
 import type { Order } from "@/types/order";
 import type { Product } from "@/types/product";
 import { statusStyles } from "@/types/orderstatus";
@@ -14,7 +14,7 @@ type Props = {
 };
 
 function fmtDate(v?: string | null) {
-  if (!v) return "-";
+  if (!v) return "—";
   const d = new Date(v);
   return isNaN(d.getTime()) ? String(v) : d.toLocaleString();
 }
@@ -122,8 +122,6 @@ export default function OrderDetail({
   onClose,
   productMap,
 }: Readonly<Props>) {
-  const titleId = useId();
-  const dialogRef = useRef<HTMLDialogElement | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
 
   const lineItems = useMemo(() => {
@@ -140,21 +138,6 @@ export default function OrderDetail({
   );
 
   useEffect(() => {
-    const dlg = dialogRef.current;
-    if (!dlg) return;
-    if (open && !dlg.open) {
-      try {
-        dlg.showModal();
-      } catch {
-        // ignore if already open
-      }
-    }
-    return () => {
-      if (dlg?.open) dlg.close();
-    };
-  }, [open]);
-
-  useEffect(() => {
     if (open) {
       setCurrentPage(1);
     }
@@ -163,172 +146,134 @@ export default function OrderDetail({
   if (!open || !order) return null;
 
   return (
-    <dialog
-      ref={dialogRef}
-      aria-labelledby={titleId}
+    <FormDialog
+      open={open}
       onClose={onClose}
-      className="rounded-lg w-full max-w-2xl p-0 bg-transparent shadow-none"
+      title="Order Details"
+      maxWidth="lg"
     >
-      <div className="relative bg-white rounded-lg shadow-xl w-full">
-        {/* Header */}
-        <div className="flex items-center justify-between p-4 border-b">
-          <h3 id={titleId} className="text-lg font-semibold text-black">
-            Order Details
-          </h3>
-          <button
-            className="text-gray-500 hover:text-gray-700"
-            onClick={() => {
-              dialogRef.current?.close();
-              onClose();
-            }}
-            aria-label="Close"
-          >
-            <X className="h-5 w-5" />
-          </button>
-        </div>
-
-        {/* Body (มี Scrollbar) */}
-        <div className="p-6 max-h-[70vh] overflow-y-auto">
-          {/* ส่วนข้อมูลหลัก (Order Info) */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4 text-sm mb-6">
-            <div>
-              <div className="font-medium text-gray-500">Order Name</div>
-              <div className="text-gray-900">{order.name}</div>
-            </div>
-            <div>
-              <div className="font-medium text-gray-500">Customer Name</div>
-              <div className="text-gray-900">{order.user_name || "-"}</div>
-            </div>
-            <div>
-              <div className="font-medium text-gray-500">Order ID</div>
-              <div className="text-gray-900 break-all">{order.id}</div>
-            </div>
-            <div>
-              <div className="font-medium text-gray-500">Status</div>
-              <div className="text-gray-900">
-                <span
-                  className={`text-xs px-2 py-1 rounded capitalize ${
-                    statusStyles[order.status ?? "pending"]
-                  }`}
-                >
-                  {order.status || "pending"}
-                </span>
-              </div>
-            </div>
-            <div>
-              <div className="font-medium text-gray-500">Created At</div>
-              <div className="text-gray-900">{fmtDate(order.created_at)}</div>
-            </div>
-            <div>
-              <div className="font-medium text-gray-500">Total Cost</div>
-              <div className="text-gray-900 font-bold text-base">
-                {formatCurrency(order.total_cost || 0)}
-              </div>
+      <div className="space-y-5 text-sm">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <div className="text-xs font-medium text-zinc-500">Order name</div>
+            <div className="text-zinc-950 font-medium mt-0.5">{order.name}</div>
+          </div>
+          <div>
+            <div className="text-xs font-medium text-zinc-500">Customer</div>
+            <div className="text-zinc-900 mt-0.5">
+              {order.user_name || "—"}
             </div>
           </div>
-
-          {/* ส่วนตารางสินค้า (Order Items) */}
-          <div className="border-t pt-4">
-            <h4 className="text-base font-semibold text-gray-800 mb-3">
-              Order Items
-            </h4>
-            <div className="space-y-3">
-              {lineItems.length === 0 ? (
-                <div className="text-gray-500">No items added.</div>
-              ) : (
-                <div className="overflow-x-auto">
-                  <table className="min-w-full text-sm">
-                    <thead className="bg-gray-50">
-                      <tr>
-                        <th className="py-2 px-3 text-left font-medium text-gray-600">
-                          Product
-                        </th>
-                        <th className="py-2 px-3 text-right font-medium text-gray-600">
-                          Quantity
-                        </th>
-                        <th className="py-2 px-3 text-right font-medium text-gray-600">
-                          Price/Unit
-                        </th>
-                        <th className="py-2 px-3 text-right font-medium text-gray-600">
-                          Total
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y">
-                      {paginatedLineItems.map((item) => (
-                        <tr key={item.id}>
-                          <td className="py-2 px-3 text-gray-900">
-                            {item.name}
-                          </td>
-                          <td className="py-2 px-3 text-gray-800 text-right">
-                            {item.quantity}
-                          </td>
-                          <td className="py-2 px-3 text-gray-800 text-right">
-                            {formatCurrency(item.pricePerUnit)}
-                          </td>
-                          <td className="py-2 px-3 text-gray-900 text-right font-medium">
-                            {formatCurrency(item.total)}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-
-              {/* ส่วน Pagination */}
-              {totalPages > 1 && (
-                <div className="flex justify-between items-center pt-3 border-t">
-                  <button
-                    className="px-3 py-1 border rounded bg-gray-100 text-gray-700 disabled:opacity-50 text-sm"
-                    disabled={currentPage === 1}
-                    onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                  >
-                    Previous
-                  </button>
-                  <span className="text-gray-600 text-sm">
-                    Page {currentPage} of {totalPages}
-                  </span>
-                  <button
-                    className="px-3 py-1 border rounded bg-gray-100 text-gray-700 disabled:opacity-50 text-sm"
-                    disabled={currentPage === totalPages}
-                    onClick={() =>
-                      setCurrentPage((p) => Math.min(totalPages, p + 1))
-                    }
-                  >
-                    Next
-                  </button>
-                </div>
-              )}
+          <div>
+            <div className="text-xs font-medium text-zinc-500">Order ID</div>
+            <div className="text-zinc-600 text-xs font-mono-num break-all mt-0.5">
+              {order.id}
+            </div>
+          </div>
+          <div>
+            <div className="text-xs font-medium text-zinc-500">Status</div>
+            <div className="mt-1">
+              <span
+                className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium capitalize ${
+                  statusStyles[order.status ?? "pending"]
+                }`}
+              >
+                {order.status || "pending"}
+              </span>
+            </div>
+          </div>
+          <div>
+            <div className="text-xs font-medium text-zinc-500">Created</div>
+            <div className="text-zinc-700 text-xs font-mono-num mt-0.5">
+              {fmtDate(order.created_at)}
+            </div>
+          </div>
+          <div>
+            <div className="text-xs font-medium text-zinc-500">Total cost</div>
+            <div className="text-zinc-950 font-semibold font-mono-num text-base mt-0.5">
+              {formatCurrency(order.total_cost || 0)}
             </div>
           </div>
         </div>
 
-        {/* Footer */}
-        <div className="mt-2 p-4 flex justify-end border-t bg-gray-50 rounded-b-lg">
+        <div className="border border-zinc-200 rounded-md overflow-hidden">
+          <div className="px-4 py-2.5 bg-zinc-50 border-b border-zinc-200 text-xs font-semibold text-zinc-700">
+            Order items ({lineItems.length})
+          </div>
+          {lineItems.length === 0 ? (
+            <div className="p-6 text-center text-xs text-zinc-500">
+              No items in this order.
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="min-w-full text-sm">
+                <thead className="bg-zinc-50/50 border-b border-zinc-100 text-[11px] font-medium uppercase tracking-wider text-zinc-500">
+                  <tr>
+                    <th className="py-2 px-4 text-left">Product</th>
+                    <th className="py-2 px-4 text-right">Qty</th>
+                    <th className="py-2 px-4 text-right">Unit price</th>
+                    <th className="py-2 px-4 text-right">Total</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-zinc-100">
+                  {paginatedLineItems.map((item) => (
+                    <tr key={item.id}>
+                      <td className="py-2.5 px-4 text-zinc-900 font-medium">
+                        {item.name}
+                      </td>
+                      <td className="py-2.5 px-4 text-zinc-700 text-right font-mono-num">
+                        {item.quantity}
+                      </td>
+                      <td className="py-2.5 px-4 text-zinc-700 text-right font-mono-num">
+                        {formatCurrency(item.pricePerUnit)}
+                      </td>
+                      <td className="py-2.5 px-4 text-zinc-950 text-right font-medium font-mono-num">
+                        {formatCurrency(item.total)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          {totalPages > 1 && (
+            <div className="flex justify-between items-center px-4 py-2.5 border-t border-zinc-200 bg-zinc-50/50 text-xs">
+              <button
+                type="button"
+                className="px-2.5 py-1 border border-zinc-200 rounded bg-white text-zinc-700 disabled:opacity-40 cursor-pointer"
+                disabled={currentPage === 1}
+                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+              >
+                Prev
+              </button>
+              <span className="text-zinc-500 font-mono-num">
+                {currentPage} / {totalPages}
+              </span>
+              <button
+                type="button"
+                className="px-2.5 py-1 border border-zinc-200 rounded bg-white text-zinc-700 disabled:opacity-40 cursor-pointer"
+                disabled={currentPage === totalPages}
+                onClick={() =>
+                  setCurrentPage((p) => Math.min(totalPages, p + 1))
+                }
+              >
+                Next
+              </button>
+            </div>
+          )}
+        </div>
+
+        <div className="flex justify-end pt-3 border-t border-zinc-200">
           <button
-            onClick={() => {
-              dialogRef.current?.close();
-              onClose();
-            }}
-            className="px-4 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-100 bg-white"
+            type="button"
+            onClick={onClose}
+            className="px-3.5 py-1.5 text-xs font-medium border border-zinc-200 rounded-md text-zinc-700 hover:bg-zinc-50 transition cursor-pointer"
           >
             Close
           </button>
         </div>
       </div>
-      <style>{`
-       dialog {
-          position: fixed;
-          top: 50%;
-          left: 50%;
-          transform: translate(-50%, -50%);
-          margin: 0;
-        }
-        dialog::backdrop { 
-          background: rgba(0,0,0,0.5); 
-        }
-      `}</style>
-    </dialog>
+    </FormDialog>
   );
 }

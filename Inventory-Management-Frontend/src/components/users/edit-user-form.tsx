@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useState, useEffect, useId } from "react";
-import { X } from "lucide-react";
+import FormDialog from "@/components/shared/form-dialog";
+import FormActions from "@/components/shared/form-actions";
 import { User } from "@/types/user";
 import { updateUser, UpdateUserPayload } from "@/api/user/user";
 
@@ -36,27 +37,25 @@ export default function EditUserForm({
       setEditEmail(user.email);
       setOldPassword("");
       setNewPassword("");
+      setError(null);
     }
-  }, [user]);
+  }, [user, open]);
 
   if (!open || !user) return null;
 
   async function onEditSubmit(e: React.FormEvent) {
-    if (open) {
-      setError(null);
-      setOldPassword("");
-      setNewPassword("");
-    }
     e.preventDefault();
     setLoading(true);
     setError(null);
-    if (newPassword === oldPassword) {
+
+    if (newPassword && newPassword === oldPassword) {
       setError("New password must be different from old password");
       setLoading(false);
       return;
     }
     if (!user) {
       setError("No user data available");
+      setLoading(false);
       return;
     }
 
@@ -85,53 +84,66 @@ export default function EditUserForm({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-      <div className="bg-white rounded-lg shadow-lg p-8 w-full max-w-md relative">
-        <button
-          className="absolute top-2 right-2 text-gray-400 hover:text-gray-600"
-          onClick={onClose}
-        >
-          <X className="w-6 h-6" />
-        </button>
-        <h2 className="text-xl font-bold mb-4 text-gray-900">
-          Edit User: {user.name}
-        </h2>
-        <form onSubmit={onEditSubmit}>
-          <div className="mb-4">
-            <label htmlFor={nameId} className="block text-gray-700 mb-1">
-              Name
-            </label>
-            <input
-              type="text"
-              className="w-full rounded px-3 py-2 text-gray-900 border"
-              placeholder="Enter name"
-              value={editName}
-              id={nameId}
-              onChange={(e) => setEditName(e.target.value)}
-              required
-            />
+    <FormDialog
+      open={open}
+      onClose={onClose}
+      title={`Edit Member: ${user.name}`}
+      maxWidth="sm"
+    >
+      <form onSubmit={onEditSubmit} className="space-y-4">
+        {error && (
+          <div className="rounded-md bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700">
+            {error}
           </div>
-          <div className="mb-4">
-            <label htmlFor={emailId} className="block text-gray-700 mb-1">
-              Email
-            </label>
-            <input
-              type="email"
-              className="w-full rounded px-3 py-2 text-gray-900 border"
-              placeholder="Enter email"
-              value={editEmail}
-              id={emailId}
-              onChange={(e) => setEditEmail(e.target.value)}
-              required
-            />
-          </div>
-          <div className="mb-4">
-            <label htmlFor={oldPasswordId} className="block text-gray-700 mb-1">
-              Old Password
+        )}
+
+        <div>
+          <label
+            htmlFor={nameId}
+            className="block text-xs font-medium text-zinc-700 mb-1.5"
+          >
+            Name
+          </label>
+          <input
+            type="text"
+            className="w-full px-3 py-2 text-sm bg-white border border-zinc-300 rounded-md text-zinc-950 focus:outline-none focus:border-[#337bb3] focus:ring-2 focus:ring-[#337bb3]/15 transition"
+            placeholder="Full name"
+            value={editName}
+            id={nameId}
+            onChange={(e) => setEditName(e.target.value)}
+            required
+          />
+        </div>
+
+        <div>
+          <label
+            htmlFor={emailId}
+            className="block text-xs font-medium text-zinc-700 mb-1.5"
+          >
+            Email
+          </label>
+          <input
+            type="email"
+            className="w-full px-3 py-2 text-sm bg-white border border-zinc-300 rounded-md text-zinc-950 focus:outline-none focus:border-[#337bb3] focus:ring-2 focus:ring-[#337bb3]/15 transition"
+            placeholder="member@company.com"
+            value={editEmail}
+            id={emailId}
+            onChange={(e) => setEditEmail(e.target.value)}
+            required
+          />
+        </div>
+
+        <div className="pt-2 border-t border-zinc-100 space-y-4">
+          <div>
+            <label
+              htmlFor={oldPasswordId}
+              className="block text-xs font-medium text-zinc-700 mb-1.5"
+            >
+              Current password
             </label>
             <input
               type="password"
-              className="w-full rounded px-3 py-2 text-gray-900 border"
+              className="w-full px-3 py-2 text-sm bg-white border border-zinc-300 rounded-md text-zinc-950 placeholder:text-zinc-400 focus:outline-none focus:border-[#337bb3] focus:ring-2 focus:ring-[#337bb3]/15 transition"
               placeholder="Leave blank to keep current password"
               value={oldPassword}
               id={oldPasswordId}
@@ -141,13 +153,17 @@ export default function EditUserForm({
               }}
             />
           </div>
-          <div className="mb-4">
-            <label htmlFor={newPasswordId} className="block text-gray-700 mb-1">
-              New Password
+
+          <div>
+            <label
+              htmlFor={newPasswordId}
+              className="block text-xs font-medium text-zinc-700 mb-1.5"
+            >
+              New password
             </label>
             <input
               type="password"
-              className="w-full rounded px-3 py-2 text-gray-900 border"
+              className="w-full px-3 py-2 text-sm bg-white border border-zinc-300 rounded-md text-zinc-950 placeholder:text-zinc-400 focus:outline-none focus:border-[#337bb3] focus:ring-2 focus:ring-[#337bb3]/15 transition"
               placeholder="Leave blank to keep current password"
               value={newPassword}
               id={newPasswordId}
@@ -157,16 +173,14 @@ export default function EditUserForm({
               }}
             />
           </div>
-          {error && <div className="mb-2 text-red-500 text-sm">{error}</div>}
-          <button
-            type="submit"
-            className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700"
-            disabled={loading}
-          >
-            {loading ? "Saving..." : "Save Changes"}
-          </button>
-        </form>
-      </div>
-    </div>
+        </div>
+
+        <FormActions
+          onCancel={onClose}
+          saving={loading}
+          submitLabel="Save changes"
+        />
+      </form>
+    </FormDialog>
   );
 }
